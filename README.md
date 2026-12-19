@@ -67,3 +67,7 @@ Two demo messages are built into the page: a fake SingPost redelivery text
 | `src/alook.mjs` | Posts the verdict to the Alook room |
 | `public/index.html` | The page |
 | `test/` | `node --test` suites |
+
+## License
+
+MIT. See [LICENSE](LICENSE).
