@@ -375,7 +375,7 @@
     var box = el("div");
     var row = messageRow(msg.sender, time, msg.text, risk === "LOW");
     var tag = risk === "LOW"
-      ? el("span", "tag safe", "Checked by KenaCheck: safe to open (" + scoreText(v.score) + ")")
+      ? el("span", "tag safe", "Checked by KenaCheck: no red flags found (" + scoreText(v.score) + ")")
       : el("span", "tag warn", "Delivered with a warning: be careful (" + scoreText(v.score) + ")");
     row.appendChild(tag);
     row.appendChild(honestLines(d));
