@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KenaCheck">
+<meta name="theme-color" content="#EEF5FF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#060B18" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>KenaCheck</title>
+<style>
+:root {
+  --base: #F4F8FF;
+  --orb-1: #9FD3FF;
+  --orb-2: #9EF0D8;
+  --orb-3: #C9B8FF;
+  --orb-4: #B8E8FF;
+  --text: #0B1324;
+  --muted: #3D4A63;
+  --sep: rgba(15,30,60,0.12);
+  --accent: #0A5BD6;
+  --accent-2: #2F7BF0;
+  --accent-press: #0848AC;
+  --accent-soft: rgba(10,91,214,0.10);
+  --on-accent: #FFFFFF;
+  --glass: rgba(255,255,255,0.72);
+  --glass-strong: rgba(255,255,255,0.80);
+  --glass-soft: rgba(255,255,255,0.55);
+  --glass-edge: rgba(255,255,255,0.85);
+  --glass-line: rgba(255,255,255,0.65);
+  --shadow: 0 10px 30px rgba(20,40,90,0.12), 0 1px 2px rgba(20,40,90,0.06);
+  --shadow-lg: 0 20px 50px rgba(20,40,90,0.18), 0 2px 6px rgba(20,40,90,0.08);
+  --field: rgba(255,255,255,0.86);
+  --field-border: rgba(15,30,60,0.16);
+  --red: #B3261E; --red-tint: rgba(255,226,222,0.86); --red-ink: #6E120C; --red-glow: rgba(255,69,58,0.45);
+  --amber: #8A5300; --amber-tint: rgba(255,240,206,0.88); --amber-ink: #4F2F00; --amber-glow: rgba(255,170,30,0.45);
+  --green: #17702F; --green-tint: rgba(220,246,228,0.88); --green-ink: #0B421B; --green-glow: rgba(52,199,89,0.42);
+  --radius: 28px;
+  --blur: blur(24px) saturate(180%);
+  --font: -apple-system, "SF Pro Text", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, "SF Pro Display", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --base: #050A16;
+    --orb-1: #0E4FA8;
+    --orb-2: #0B7A6A;
+    --orb-3: #4B2C9E;
+    --orb-4: #0B3E6B;
+    --text: #F3F6FC;
+    --muted: #B9C4DA;
+    --sep: rgba(220,230,255,0.14);
+    --accent: #5AA9FF;
+    --accent-2: #3B8CFF;
+    --accent-press: #2F7BE6;
+    --accent-soft: rgba(90,169,255,0.18);
+    --on-accent: #FFFFFF;
+    --glass: rgba(22,30,50,0.62);
+    --glass-strong: rgba(28,38,62,0.70);
+    --glass-soft: rgba(30,40,66,0.50);
+    --glass-edge: rgba(255,255,255,0.18);
+    --glass-line: rgba(255,255,255,0.12);
+    --shadow: 0 10px 30px rgba(0,0,0,0.40), 0 1px 2px rgba(0,0,0,0.30);
+    --shadow-lg: 0 20px 50px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.35);
+    --field: rgba(10,16,30,0.60);
+    --field-border: rgba(220,230,255,0.20);
+    --red: #FF8A80; --red-tint: rgba(74,18,16,0.72); --red-ink: #FFE1DD; --red-glow: rgba(255,69,58,0.40);
+    --amber: #FFC05C; --amber-tint: rgba(70,46,8,0.72); --amber-ink: #FFEBC8; --amber-glow: rgba(255,170,30,0.36);
+    --green: #6BE08A; --green-tint: rgba(12,56,30,0.72); --green-ink: #D6F8E0; --green-glow: rgba(52,199,89,0.36);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--base); }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--base);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.47;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Aurora background: real colour behind the glass */
+.aurora {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--orb-4) 55%, transparent), transparent 60%),
+    var(--base);
+}
+.orb {
+  position: absolute; border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.85;
+  transition: background-color 1.2s ease, opacity 1.2s ease;
+  will-change: transform;
+}
+.orb-1 { width: 70vmax; height: 70vmax; left: -25vmax; top: -20vmax; background: var(--orb-1); animation: drift1 26s ease-in-out infinite alternate; }
+.orb-2 { width: 60vmax; height: 60vmax; right: -22vmax; top: 18vh; background: var(--orb-2); animation: drift2 30s ease-in-out infinite alternate; }
+.orb-3 { width: 55vmax; height: 55vmax; left: -10vmax; bottom: -25vmax; background: var(--orb-3); opacity: 0.7; animation: drift3 34s ease-in-out infinite alternate; }
+.orb-4 { width: 40vmax; height: 40vmax; right: -8vmax; bottom: -12vmax; background: var(--orb-4); opacity: 0.75; animation: drift1 38s ease-in-out infinite alternate-reverse; }
+.grain {
+  position: absolute; inset: 0;
+  background: radial-gradient(rgba(255,255,255,0.0) 0, rgba(255,255,255,0.0) 60%, color-mix(in srgb, var(--base) 35%, transparent) 100%);
+}
+@keyframes drift1 { to { transform: translate3d(6vmax, 4vmax, 0) scale(1.08); } }
+@keyframes drift2 { to { transform: translate3d(-5vmax, 6vmax, 0) scale(0.94); } }
+@keyframes drift3 { to { transform: translate3d(5vmax, -5vmax, 0) scale(1.06); } }
+
+/* Background shifts with the verdict (no script change, uses the hero's data-risk) */
+body:has(.hero[data-risk="HIGH"]) .orb-1 { background: #FFB3AC; }
+body:has(.hero[data-risk="HIGH"]) .orb-3 { background: #FFC9D6; }
+body:has(.hero[data-risk="MEDIUM"]) .orb-1 { background: #FFD98A; }
+body:has(.hero[data-risk="MEDIUM"]) .orb-3 { background: #FFE3B0; }
+body:has(.hero[data-risk="LOW"]) .orb-1 { background: #A6EEC0; }
+body:has(.hero[data-risk="LOW"]) .orb-3 { background: #B9F2D6; }
+@media (prefers-color-scheme: dark) {
+  body:has(.hero[data-risk="HIGH"]) .orb-1 { background: #8A1C1C; }
+  body:has(.hero[data-risk="HIGH"]) .orb-3 { background: #6B1838; }
+  body:has(.hero[data-risk="MEDIUM"]) .orb-1 { background: #7A4D05; }
+  body:has(.hero[data-risk="MEDIUM"]) .orb-3 { background: #5E3A0C; }
+  body:has(.hero[data-risk="LOW"]) .orb-1 { background: #0E6B39; }
+  body:has(.hero[data-risk="LOW"]) .orb-3 { background: #0C5A4A; }
+}
+
+.app {
+  position: relative; z-index: 1;
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+header.top {
+  padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 20px) 6px calc(env(safe-area-inset-left) + 20px);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-icon {
+  width: 56px; height: 56px; border-radius: 18px; flex: none;
+  display: grid; place-items: center; font-size: 30px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0) 55%),
+    linear-gradient(145deg, var(--accent-2), var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), inset 0 -1px 0 rgba(0,0,0,0.12), 0 8px 22px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.brand h1 {
+  font-family: var(--font-display);
+  font-size: 36px; line-height: 1.05; font-weight: 800; letter-spacing: -0.03em; margin: 0;
+}
+.tagline { margin: 3px 0 0; color: var(--muted); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+
+main {
+  flex: 1;
+  padding: 8px calc(env(safe-area-inset-right) + 16px) 28px calc(env(safe-area-inset-left) + 16px);
+}
+.help { margin: 10px 6px 18px; font-size: 17px; color: var(--muted); }
+.section-label {
+  margin: 26px 10px 10px; font-size: 15px; font-weight: 700; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--muted);
+}
+
+/* Glass surfaces */
+.card {
+  position: relative;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
+}
+.field-label { display: block; font-weight: 700; margin: 0 0 10px; font-size: 17px; }
+textarea#msg {
+  width: 100%;
+  min-height: 168px;
+  resize: vertical;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.47;
+  color: var(--text);
+  background: var(--field);
+  border: 1.5px solid var(--field-border);
+  border-radius: 20px;
+  padding: 16px;
+  outline: none;
+  box-shadow: inset 0 2px 6px rgba(15,30,60,0.06);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+textarea#msg::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+textarea#msg:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), inset 0 2px 6px rgba(15,30,60,0.06); }
+.nudge { margin: 12px 4px 0; color: var(--red); font-weight: 700; font-size: 17px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+/* Buttons */
+button {
+  position: relative;
+  font: inherit; font-size: 17px; font-weight: 600; letter-spacing: -0.01em;
+  min-height: 48px; border-radius: 999px; border: 0; cursor: pointer;
+  padding: 12px 20px;
+  touch-action: manipulation;
+  transition: background-color .15s ease, transform .12s cubic-bezier(.2,.8,.2,1), opacity .15s ease, box-shadow .15s ease;
+}
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+button:active:not(:disabled) { transform: scale(0.97); }
+
+/* Glass prominent */
+.btn-primary {
+  width: 100%; min-height: 58px; font-size: 19px; font-weight: 700;
+  color: var(--on-accent);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0.06) 48%, rgba(255,255,255,0) 52%),
+    linear-gradient(160deg, var(--accent-2), var(--accent));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.55),
+    inset 0 -1px 0 rgba(0,0,0,0.15),
+    0 10px 26px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.btn-primary:active:not(:disabled) {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.04) 48%, rgba(255,255,255,0) 52%),
+    linear-gradient(160deg, var(--accent), var(--accent-press));
+}
+.btn-primary:disabled { opacity: 0.7; cursor: default; }
+
+/* Glass secondary */
+.btn-tinted {
+  color: var(--accent);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px rgba(20,40,90,0.10);
+}
+.btn-tinted:active:not(:disabled) { background: var(--accent-soft); }
+.btn-plain { background: transparent; color: var(--accent); padding-left: 8px; padding-right: 8px; }
+.row .btn-tinted { flex: 1 1 140px; }
+
+/* Floating glass action bar */
+.bottom-bar {
+  position: sticky; bottom: 0; z-index: 5;
+  padding: 14px calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 18px);
+}
+.bottom-bar::before {
+  content: "";
+  position: absolute;
+  left: calc(env(safe-area-inset-left) + 10px);
+  right: calc(env(safe-area-inset-right) + 10px);
+  top: 6px;
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
+  border-radius: 40px;
+  background: var(--glass-soft);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-lg);
+  z-index: -1;
+}
+.bottom-bar { isolation: isolate; }
+.hidden { display: none !important; }
+
+/* Steps */
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--sep); }
+.step:first-child { border-top: 0; padding-top: 2px; }
+.step:last-child { padding-bottom: 2px; }
+.step-icon {
+  flex: none; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 17px; font-weight: 800; margin-top: 1px;
+  background: var(--accent-soft); color: var(--accent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5);
+}
+.step-body { min-width: 0; flex: 1; }
+.step-name { font-weight: 600; font-size: 17px; }
+.step-detail { color: var(--muted); font-size: 15px; overflow-wrap: anywhere; margin-top: 2px; }
+.step[data-state="pending"] .step-icon { background: transparent; border: 2px solid var(--sep); color: var(--muted); }
+.step[data-state="working"] .step-icon::before {
+  content: ""; width: 18px; height: 18px; border-radius: 50%;
+  border: 2.5px solid var(--accent-soft); border-top-color: var(--accent);
+  animation: spin .8s linear infinite;
+}
+.step[data-state="working"] .step-detail { color: var(--accent); font-weight: 600; }
+.step[data-state="done"] .step-icon {
+  background: linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0) 60%), #1F9D45; color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 4px 10px rgba(31,157,69,0.35);
+}
+.step[data-state="skipped"] .step-icon { background: var(--amber-tint); color: var(--amber); border: 2px solid var(--amber); }
+.step[data-state="failed"] .step-icon { background: var(--red-tint); color: var(--red); border: 2px solid var(--red); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Verdict hero: the star */
+.hero {
+  position: relative;
+  border-radius: 34px; padding: 26px 22px 24px; margin: 6px 0 14px;
+  border: 1.5px solid color-mix(in srgb, currentColor 35%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+  overflow: hidden;
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 38%);
+  mix-blend-mode: soft-light;
+}
+.hero > * { position: relative; }
+.hero[data-risk="HIGH"] {
+  background: var(--red-tint); color: var(--red);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 24px 60px var(--red-glow), 0 0 0 8px color-mix(in srgb, var(--red-glow) 25%, transparent);
+}
+.hero[data-risk="MEDIUM"] {
+  background: var(--amber-tint); color: var(--amber);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 24px 60px var(--amber-glow), 0 0 0 8px color-mix(in srgb, var(--amber-glow) 25%, transparent);
+}
+.hero[data-risk="LOW"] {
+  background: var(--green-tint); color: var(--green);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 24px 60px var(--green-glow), 0 0 0 8px color-mix(in srgb, var(--green-glow) 25%, transparent);
+}
+.hero-top { display: flex; align-items: center; gap: 14px; }
+.hero-emoji {
+  font-size: 44px; line-height: 1; flex: none;
+  width: 72px; height: 72px; border-radius: 24px; display: grid; place-items: center;
+  background: rgba(255,255,255,0.55);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 6px 16px rgba(0,0,0,0.10);
+}
+.hero-title {
+  font-family: var(--font-display); font-size: 38px; line-height: 1.04; font-weight: 800;
+  letter-spacing: -0.03em; margin: 0;
+}
+.hero[data-risk="HIGH"] .hero-ink { color: var(--red-ink); }
+.hero[data-risk="MEDIUM"] .hero-ink { color: var(--amber-ink); }
+.hero[data-risk="LOW"] .hero-ink { color: var(--green-ink); }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 20px; }
+.hero-score {
+  font-family: var(--font-display); font-size: 88px; font-weight: 800; line-height: 0.9;
+  letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+}
+.hero-score small { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-left: 2px; opacity: 0.85; }
+.hero-risk {
+  font-size: 17px; font-weight: 800; letter-spacing: 0.06em;
+  padding: 8px 14px; border-radius: 999px;
+  background: rgba(255,255,255,0.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9);
+}
+.hero-host {
+  margin-top: 14px; font-family: var(--mono); font-size: 16px; overflow-wrap: anywhere;
+  padding: 10px 14px; border-radius: 16px; background: rgba(255,255,255,0.5);
+}
+.pill {
+  display: inline-block; margin-top: 14px; padding: 8px 14px; border-radius: 999px;
+  font-size: 15px; font-weight: 700; color: var(--text);
+  background: var(--glass-strong); border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+}
+.sandbox-line { margin-top: 12px; font-size: 16px; font-weight: 600; }
+@media (prefers-color-scheme: dark) {
+  .hero-emoji, .hero-risk, .hero-host { background: rgba(0,0,0,0.25); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14); }
+  .hero::before { background: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 40%); mix-blend-mode: normal; }
+  textarea#msg { box-shadow: inset 0 2px 6px rgba(0,0,0,0.25); }
+}
+@media (min-width: 600px) {
+  .hero-score { font-size: 104px; }
+  .hero-title { font-size: 42px; }
+}
+
+.reasons { margin: 0; padding-left: 22px; }
+.reasons li { margin: 8px 0; overflow-wrap: anywhere; }
+.reasons li::marker { color: var(--accent); }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--sep); }
+.kv:first-child { border-top: 0; padding-top: 0; }
+.kv:last-child { padding-bottom: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.agree {
+  margin: 14px 0 0; padding: 12px 14px; border-radius: 18px;
+  background: var(--accent-soft); color: var(--text); font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.ahma-text { margin: 0 0 14px; font-size: 19px; line-height: 1.5; overflow-wrap: anywhere; }
+.ahma-text[lang="zh"] { font-size: 20px; }
+.ahma-actions { display: flex; gap: 10px; }
+.ahma-actions button { flex: 1; }
+.copied { margin: 10px 4px 0; color: var(--green); font-weight: 700; min-height: 1.45em; }
+details.evidence summary {
+  cursor: pointer; min-height: 48px; display: flex; align-items: center;
+  font-weight: 600; color: var(--accent); list-style: none;
+}
+details.evidence summary::-webkit-details-marker { display: none; }
+details.evidence summary::before { content: "\25B8"; margin-right: 10px; transition: transform .15s ease; }
+details.evidence[open] summary::before { transform: rotate(90deg); }
+pre.json {
+  margin: 8px 0 0; padding: 14px; border-radius: 18px;
+  background: var(--field); border: 1px solid var(--field-border);
+  font-family: var(--mono); font-size: 13px; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto;
+}
+.error-card { border: 1.5px solid color-mix(in srgb, var(--red) 55%, transparent); background: var(--red-tint); }
+.error-card h2 { margin: 0 0 6px; font-size: 20px; color: var(--red); }
+.error-card p { margin: 0; overflow-wrap: anywhere; }
+.card h2.card-title { margin: 0 0 10px; font-size: 20px; font-weight: 700; }
+.fade-in { animation: fadeIn .45s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+.result-foot { padding: 10px 0 calc(env(safe-area-inset-bottom) + 12px); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#copyFallback { position: fixed; top: 0; left: -9999px; opacity: 0; }
+
+/* Solid fallback when backdrop blur is unsupported */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card, .btn-tinted, .pill { background: #FFFFFF; }
+  .bottom-bar::before { background: rgba(244,248,255,0.96); }
+  .hero[data-risk="HIGH"] { background: #FDE7E4; }
+  .hero[data-risk="MEDIUM"] { background: #FFF1D6; }
+  .hero[data-risk="LOW"] { background: #E2F6E8; }
+  @media (prefers-color-scheme: dark) {
+    .card, .btn-tinted, .pill { background: #161E32; }
+    .bottom-bar::before { background: rgba(10,16,30,0.96); }
+    .hero[data-risk="HIGH"] { background: #3A1412; }
+    .hero[data-risk="MEDIUM"] { background: #3A2A0B; }
+    .hero[data-risk="LOW"] { background: #0F2E19; }
+  }
+}
+@supports not (background: color-mix(in srgb, red 50%, blue)) {
+  .aurora { background: var(--base); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  .orb { animation: none !important; }
+  .step[data-state="working"] .step-icon::before { animation: none; border-color: var(--accent); }
+}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="orb orb-4"></div>
+  <div class="grain"></div>
+</div>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">🛡️</div>
+      <div>
+        <h1>KenaCheck</h1>
+        <p class="tagline">Don't click it. Detonate it.</p>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Home / input -->
+    <section id="homeView">
+      <p class="help">Got a strange SMS or WhatsApp? Paste it here and we will open the link safely for you, so nobody has to tap it.</p>
+      <div class="card">
+        <label class="field-label" for="msg">Paste the suspicious message here</label>
+        <textarea id="msg" placeholder="Paste the suspicious message here" autocomplete="off" autocapitalize="sentences" spellcheck="false"></textarea>
+        <p id="nudge" class="nudge hidden" role="alert">Please paste a message first, then tap Check.</p>
+        <div class="row">
+          <button type="button" id="pasteBtn" class="btn-tinted hidden">📋 Paste</button>
+          <button type="button" id="trySingpost" class="btn-tinted">Try: fake SingPost</button>
+          <button type="button" id="tryCpf" class="btn-tinted">Try: real CPF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Progress (checking and final state) -->
+    <section id="stepsView" class="hidden" aria-live="polite">
+      <h2 class="section-label" id="stepsLabel">Checking safely</h2>
+      <div class="card">
+        <ol class="steps" id="steps"></ol>
+      </div>
+    </section>
+
+    <!-- Error -->
+    <section id="errorView" class="hidden" role="alert">
+      <div class="card error-card">
+        <h2>Could not check this message</h2>
+        <p id="errorText"></p>
+      </div>
+    </section>
+
+    <!-- Result -->
+    <section id="resultView" class="hidden"></section>
+  </main>
+
+  <div class="bottom-bar" id="bottomBar">
+    <button type="button" id="checkBtn" class="btn-primary">Check this message</button>
+  </div>
+</div>
+<textarea id="copyFallback" aria-hidden="true" tabindex="-1" readonly></textarea>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAMPLE_SINGPOST = "SingPost: Your parcel is on hold. Pay $1.99 redelivery fee urgently within 24 hours and enter your OTP to confirm: https://singpost-redelivery-sg.xyz/pay";
+  var SAMPLE_CPF = "Reminder: check your CPF statement at https://www.cpf.gov.sg, no action needed.";
+
+  var STEPS = [
+    { key: "daytona", name: "Open link in a Daytona sandbox", wait: "Opening the link in a throwaway sandbox..." },
+    { key: "qwen", name: "Verdict from Qwen Cloud", wait: "Asking Qwen Cloud for a verdict..." },
+    { key: "nosana", name: "Second opinion on Nosana GPU", wait: "Asking a second model on Nosana..." },
+    { key: "alook", name: "Alert the family room on Alook", wait: "Waiting to alert the family room..." }
+  ];
+
+  var RISK_COPY = {
+    HIGH: { title: "Scam. Do not click.", emoji: "🛑" },
+    MEDIUM: { title: "Be careful.", emoji: "⚠️" },
+    LOW: { title: "Looks safe.", emoji: "✅" }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var msg = $("msg"), nudge = $("nudge"), checkBtn = $("checkBtn"), pasteBtn = $("pasteBtn");
+  var homeView = $("homeView"), stepsView = $("stepsView"), errorView = $("errorView"), resultView = $("resultView");
+  var bottomBar = $("bottomBar"), stepsList = $("steps"), stepsLabel = $("stepsLabel");
+  var busy = false;
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "text") node.textContent = attrs[k];
+        else if (k === "class") node.className = attrs[k];
+        else node.setAttribute(k, attrs[k]);
+      });
+    }
+    (children || []).forEach(function (c) {
+      if (c == null) return;
+      node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return node;
+  }
+
+  function str(v) { return v == null ? "" : String(v); }
+  function normRisk(r) {
+    var s = str(r).trim().toUpperCase();
+    return (s === "HIGH" || s === "MEDIUM" || s === "LOW") ? s : "MEDIUM";
+  }
+  function clampScore(n) {
+    var x = Number(n);
+    if (!isFinite(x)) return null;
+    return Math.max(0, Math.min(100, Math.round(x)));
+  }
+
+  // Paste button: only when the async clipboard API is available (secure context).
+  if (window.isSecureContext && navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+    pasteBtn.classList.remove("hidden");
+  }
+  pasteBtn.addEventListener("click", function () {
+    navigator.clipboard.readText().then(function (t) {
+      if (t) { msg.value = t; nudge.classList.add("hidden"); }
+      msg.focus();
+    }).catch(function () {
+      pasteBtn.classList.add("hidden");
+      msg.focus();
+    });
+  });
+
+  $("trySingpost").addEventListener("click", function () { msg.value = SAMPLE_SINGPOST; nudge.classList.add("hidden"); });
+  $("tryCpf").addEventListener("click", function () { msg.value = SAMPLE_CPF; nudge.classList.add("hidden"); });
+  msg.addEventListener("input", function () { if (msg.value.trim()) nudge.classList.add("hidden"); });
+
+  function setStep(li, state, detail) {
+    li.setAttribute("data-state", state);
+    var icon = li.querySelector(".step-icon");
+    var det = li.querySelector(".step-detail");
+    var sr = li.querySelector(".sr-only");
+    icon.textContent = state === "done" ? "\u2713" : state === "failed" ? "\u2715" : state === "skipped" ? "\u2013" : "";
+    det.textContent = detail || "";
+    var label = { pending: "waiting", working: "working", done: "done", skipped: "skipped", failed: "failed" }[state] || state;
+    sr.textContent = " (" + label + ")";
+  }
+
+  function buildSteps() {
+    stepsList.textContent = "";
+    STEPS.forEach(function (s) {
+      var li = el("li", { class: "step", "data-key": s.key }, [
+        el("span", { class: "step-icon", "aria-hidden": "true" }),
+        el("div", { class: "step-body" }, [
+          el("div", { class: "step-name" }, [s.name, el("span", { class: "sr-only" })]),
+          el("div", { class: "step-detail" })
+        ])
+      ]);
+      stepsList.appendChild(li);
+      setStep(li, "working", s.wait);
+    });
+  }
+
+  function finalSteps(d) {
+    var ran = (d && d.ran) || {};
+    var v = d.verdict || {};
+    var so = d.secondOpinion;
+    var al = d.alook || {};
+    var rows = stepsList.querySelectorAll(".step");
+    var detonatedIn = str(d.detonatedIn);
+
+    // Daytona
+    if (ran.daytona === true) setStep(rows[0], "done", detonatedIn || "Daytona sandbox");
+    else setStep(rows[0], /^detonation failed/i.test(detonatedIn) ? "failed" : "skipped", detonatedIn || "Not run");
+
+    // Qwen
+    if (ran.qwen === true) setStep(rows[1], "done", str(v.source) || "Qwen Cloud");
+    else if (d.qwenError) setStep(rows[1], "failed", str(d.qwenError));
+    else setStep(rows[1], "skipped", "no key");
+
+    // Nosana
+    if (ran.nosana === true) setStep(rows[2], "done", (so && str(so.source)) || "Nosana GPU");
+    else if (d.nosanaError) setStep(rows[2], "failed", str(d.nosanaError));
+    else setStep(rows[2], "skipped", "no key");
+
+    // Alook
+    if (ran.alook === true) setStep(rows[3], "done", "Sent to family room");
+    else setStep(rows[3], al.detail ? "failed" : "skipped", str(al.detail) || "Not sent");
+
+    stepsLabel.textContent = "What ran";
+  }
+
+  function showError(text) {
+    $("errorText").textContent = text;
+    errorView.classList.remove("hidden");
+  }
+
+  function resetBusy() {
+    busy = false;
+    checkBtn.disabled = false;
+    checkBtn.textContent = "Check this message";
+  }
+
+  function goHome() {
+    resultView.classList.add("hidden");
+    resultView.textContent = "";
+    stepsView.classList.add("hidden");
+    errorView.classList.add("hidden");
+    homeView.classList.remove("hidden");
+    bottomBar.classList.remove("hidden");
+    stepsLabel.textContent = "Checking safely";
+    resetBusy();
+    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+
+  function copyText(text, feedback) {
+    function ok() {
+      feedback.textContent = "Copied";
+      setTimeout(function () { feedback.textContent = ""; }, 2000);
+    }
+    function fallback() {
+      var ta = $("copyFallback");
+      ta.value = text;
+      ta.removeAttribute("readonly");
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var done = false;
+      try { done = document.execCommand("copy"); } catch (e) { done = false; }
+      ta.setAttribute("readonly", "");
+      ta.blur();
+      if (done) ok(); else feedback.textContent = "Could not copy. Press and hold the text to copy it.";
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function renderResult(d) {
+    resultView.textContent = "";
+    var v = d.verdict || {};
+    var risk = normRisk(v.risk);
+    var copy = RISK_COPY[risk];
+    var score = clampScore(v.score);
+    var source = str(v.source);
+    var isFallback = /^rule-based fallback/i.test(source);
+    var ev = d.evidence || null;
+
+    // Hero
+    var hero = el("div", { class: "hero fade-in", "data-risk": risk, role: "status" }, [
+      el("div", { class: "hero-top" }, [
+        el("span", { class: "hero-emoji", "aria-hidden": "true", text: copy.emoji }),
+        el("h2", { class: "hero-title", text: copy.title })
+      ]),
+      el("div", { class: "hero-meta" }, [
+        score == null ? null : el("span", { class: "hero-score" }, [String(score), el("small", { text: "/100" })]),
+        el("span", { class: "hero-risk hero-ink", text: risk + " RISK" })
+      ]),
+      (d.host || d.url) ? el("div", { class: "hero-host hero-ink", text: str(d.host || d.url) }) : null,
+      isFallback ? el("span", { class: "pill", text: "Rule-based fallback (AI did not run)" }) : null,
+      (ev && ev.unreachable === true) ? el("div", { class: "sandbox-line hero-ink", text: "Sandbox result: link did not load (" + str(ev.error || "unknown reason") + ")" }) : null
+    ]);
+    resultView.appendChild(hero);
+
+    // Why
+    var reasons = Array.isArray(v.reasons) ? v.reasons : [];
+    if (reasons.length) {
+      var ul = el("ul", { class: "reasons" });
+      reasons.forEach(function (r) { ul.appendChild(el("li", { text: str(r) })); });
+      resultView.appendChild(el("h2", { class: "section-label", text: "Why" }));
+      resultView.appendChild(el("div", { class: "card" }, [ul]));
+    }
+
+    // Verdict source
+    resultView.appendChild(el("h2", { class: "section-label", text: "Verdict by" }));
+    resultView.appendChild(el("div", { class: "card" }, [
+      el("dl", { style: "margin:0" }, [
+        el("div", { class: "kv" }, [el("dt", { text: "Source" }), el("dd", { text: source || "Unknown" })])
+      ])
+    ]));
+
+    // Second opinion
+    var so = d.secondOpinion;
+    if (so && typeof so === "object") {
+      var soRisk = normRisk(so.risk);
+      var soScore = clampScore(so.score);
+      var agreeText = soRisk === risk
+        ? "Both models agree: " + risk + " risk."
+        : "The models disagree: the second opinion says " + soRisk + ". We keep the higher risk, " + risk + ".";
+      resultView.appendChild(el("h2", { class: "section-label", text: "Second opinion" }));
+      resultView.appendChild(el("div", { class: "card" }, [
+        el("dl", { style: "margin:0" }, [
+          el("div", { class: "kv" }, [el("dt", { text: "Source" }), el("dd", { text: str(so.source) || "Unknown" })]),
+          el("div", { class: "kv" }, [el("dt", { text: "Risk" }), el("dd", { text: soRisk + (soScore == null ? "" : " (" + soScore + "/100)") })]),
+          so.reason ? el("div", { class: "kv" }, [el("dt", { text: "Reason" }), el("dd", { text: str(so.reason) })]) : null
+        ]),
+        el("p", { class: "agree", text: agreeText })
+      ]));
+    }
+
+    // Send to Ah Ma
+    var en = str(v.tellAhMaEn), zh = str(v.tellAhMaZh);
+    if (en || zh) {
+      var shareText = [en, zh].filter(Boolean).join("\n\n");
+      var feedback = el("p", { class: "copied", "aria-live": "polite" });
+      var actions = el("div", { class: "ahma-actions" });
+      if (navigator.share) {
+        var shareBtn = el("button", { type: "button", class: "btn-tinted", text: "Share" });
+        shareBtn.addEventListener("click", function () {
+          navigator.share({ text: shareText }).catch(function () {});
+        });
+        actions.appendChild(shareBtn);
+      }
+      var copyBtn = el("button", { type: "button", class: "btn-tinted", text: "Copy" });
+      copyBtn.addEventListener("click", function () { copyText(shareText, feedback); });
+      actions.appendChild(copyBtn);
+      resultView.appendChild(el("h2", { class: "section-label", text: "Send this to Ah Ma" }));
+      resultView.appendChild(el("div", { class: "card" }, [
+        en ? el("p", { class: "ahma-text", lang: "en", text: en }) : null,
+        zh ? el("p", { class: "ahma-text", lang: "zh", text: zh }) : null,
+        actions,
+        feedback
+      ]));
+    }
+
+    // Evidence
+    var pre = el("pre", { class: "json" });
+    try { pre.textContent = JSON.stringify(d, null, 2); } catch (e) { pre.textContent = "(could not display)"; }
+    resultView.appendChild(el("div", { class: "card" }, [
+      el("details", { class: "evidence" }, [el("summary", { text: "Evidence for judges" }), pre])
+    ]));
+
+    // Again
+    var again = el("button", { type: "button", class: "btn-primary", text: "Check another message" });
+    again.addEventListener("click", goHome);
+    resultView.appendChild(el("div", { class: "result-foot" }, [again]));
+
+    // Move the honest steps list below the result content, before evidence
+    resultView.insertBefore(stepsView, resultView.children[resultView.children.length - 2]);
+    resultView.classList.remove("hidden");
+  }
+
+  function restoreStepsView() {
+    // Put stepsView back in main if it was moved into the result view
+    var main = $("main");
+    if (stepsView.parentNode !== main) main.insertBefore(stepsView, errorView);
+  }
+
+  var _goHome = goHome;
+  goHome = function () { restoreStepsView(); _goHome(); };
+
+  function check() {
+    if (busy) return;
+    var text = msg.value.trim();
+    if (!text) {
+      nudge.classList.remove("hidden");
+      msg.focus();
+      return;
+    }
+    busy = true;
+    restoreStepsView();
+    nudge.classList.add("hidden");
+    errorView.classList.add("hidden");
+    resultView.classList.add("hidden");
+    checkBtn.disabled = true;
+    checkBtn.textContent = "Checking...";
+    stepsLabel.textContent = "Checking safely";
+    buildSteps();
+    stepsView.classList.remove("hidden");
+    stepsView.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+
+    fetch("/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text })
+    }).then(function (res) {
+      return res.text().then(function (body) {
+        var data = null;
+        try { data = JSON.parse(body); } catch (e) { data = null; }
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    }).then(function (r) {
+      var d = r.data;
+      if (!d || typeof d !== "object") {
+        stepsView.classList.add("hidden");
+        showError("The server sent back something unexpected (HTTP " + r.status + "). Please try again.");
+        resetBusy();
+        return;
+      }
+      if (d.error) {
+        stepsView.classList.add("hidden");
+        showError(str(d.error));
+        resetBusy();
+        return;
+      }
+      if (!d.verdict) {
+        stepsView.classList.add("hidden");
+        showError("No verdict came back. Please try again.");
+        resetBusy();
+        return;
+      }
+      finalSteps(d);
+      homeView.classList.add("hidden");
+      bottomBar.classList.add("hidden");
+      renderResult(d);
+      busy = false;
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }).catch(function () {
+      stepsView.classList.add("hidden");
+      showError("Could not reach KenaCheck. Check your internet connection and try again.");
+      resetBusy();
+    });
+  }
+
+  checkBtn.addEventListener("click", check);
+})();
+</script>
+</body>
+</html>

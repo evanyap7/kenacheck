@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KenaCheck">
+<meta name="theme-color" content="#F4ECE1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A1514" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>KenaCheck</title>
+<style>
+/* Variant C: Editorial and bold. Ink teal + warm coral over a warm gradient, glass used sparingly. */
+:root {
+  --page: #F4ECE1;
+  --b1: rgba(18, 104, 98, 0.55);
+  --b2: rgba(236, 104, 72, 0.50);
+  --b3: rgba(244, 178, 72, 0.55);
+  --b4: rgba(40, 140, 130, 0.35);
+  --text: #0F1E1D;
+  --muted: #45524F;
+  --quiet: #5A5148;
+  --sep: rgba(15, 30, 29, 0.12);
+  --ink: #0E4A46;
+  --ink-2: #0A3532;
+  --coral: #B8432B;
+  --coral-soft: rgba(212, 84, 54, 0.14);
+  --glass: rgba(255, 251, 245, 0.62);
+  --glass-strong: rgba(255, 251, 245, 0.74);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-hi: rgba(255, 255, 255, 0.85);
+  --shadow: 0 1px 2px rgba(40, 24, 10, 0.06), 0 18px 40px -12px rgba(60, 36, 14, 0.22);
+  --field: rgba(255, 255, 255, 0.78);
+  --field-border: rgba(15, 30, 29, 0.18);
+  --red: #B3261E; --amber: #8A5300; --green: #1E7B34;
+  --font: -apple-system, "SF Pro Text", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, "SF Pro Display", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0A1514;
+    --b1: rgba(20, 120, 112, 0.45);
+    --b2: rgba(214, 88, 60, 0.32);
+    --b3: rgba(220, 150, 50, 0.26);
+    --b4: rgba(30, 90, 120, 0.30);
+    --text: #F4EEE6;
+    --muted: #BFC8C4;
+    --quiet: #B5ACA2;
+    --sep: rgba(244, 238, 230, 0.12);
+    --ink: #3FBFAF;
+    --ink-2: #2A9E90;
+    --coral: #FF8A6B;
+    --coral-soft: rgba(255, 138, 107, 0.16);
+    --glass: rgba(22, 34, 32, 0.55);
+    --glass-strong: rgba(26, 40, 38, 0.70);
+    --glass-edge: rgba(255, 255, 255, 0.14);
+    --glass-hi: rgba(255, 255, 255, 0.18);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 44px -12px rgba(0, 0, 0, 0.6);
+    --field: rgba(10, 20, 19, 0.55);
+    --field-border: rgba(244, 238, 230, 0.20);
+    --red: #FF7A70; --amber: #FFB340; --green: #5BD47E;
+  }
+}
+
+/* Page tint by verdict, no script change needed */
+body:has(.hero[data-risk="HIGH"]) { --b1: rgba(200, 44, 34, 0.50); --b3: rgba(236, 104, 72, 0.50); --b4: rgba(150, 30, 40, 0.30); }
+body:has(.hero[data-risk="MEDIUM"]) { --b1: rgba(232, 150, 30, 0.50); --b4: rgba(220, 120, 40, 0.32); }
+body:has(.hero[data-risk="LOW"]) { --b1: rgba(30, 140, 80, 0.48); --b2: rgba(18, 104, 98, 0.45); --b3: rgba(120, 190, 120, 0.40); }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.47;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Colour field behind the glass */
+.backdrop {
+  position: fixed; inset: -10vmax; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(42vmax 42vmax at 12% 8%, var(--b1), transparent 62%),
+    radial-gradient(38vmax 38vmax at 92% 22%, var(--b2), transparent 60%),
+    radial-gradient(46vmax 46vmax at 78% 92%, var(--b3), transparent 62%),
+    radial-gradient(36vmax 36vmax at 6% 78%, var(--b4), transparent 60%),
+    var(--page);
+  filter: saturate(115%);
+  transition: background 0.6s var(--ease);
+}
+.backdrop::after {
+  content: ""; position: absolute; inset: 0;
+  background: conic-gradient(from 210deg at 60% 40%, transparent 0deg, rgba(255, 255, 255, 0.10) 60deg, transparent 140deg, transparent 360deg);
+  mix-blend-mode: soft-light;
+}
+
+.app {
+  position: relative; z-index: 1;
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header: oversized, almost no chrome */
+header.top {
+  padding: calc(env(safe-area-inset-top) + 36px) calc(env(safe-area-inset-right) + 24px) 8px calc(env(safe-area-inset-left) + 24px);
+}
+.brand { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.brand-icon {
+  width: 56px; height: 56px; border-radius: 18px; flex: none;
+  display: grid; place-items: center; font-size: 28px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.15)), var(--coral-soft);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+.brand h1 {
+  font-family: var(--font-display);
+  font-size: clamp(52px, 15vw, 64px);
+  line-height: 0.95; font-weight: 800; letter-spacing: -0.045em; margin: 0;
+  color: var(--ink-2);
+}
+@media (prefers-color-scheme: dark) { .brand h1 { color: var(--text); } }
+.tagline {
+  margin: 10px 0 0; color: var(--coral); font-size: 21px; font-weight: 700; letter-spacing: -0.01em;
+}
+
+main {
+  flex: 1;
+  padding: 8px calc(env(safe-area-inset-right) + 16px) 32px calc(env(safe-area-inset-left) + 16px);
+}
+.help {
+  margin: 14px 8px 28px; font-size: 19px; line-height: 1.45; color: var(--muted); font-weight: 500;
+  max-width: 34ch;
+}
+
+.section-label {
+  margin: 36px 10px 12px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--quiet);
+}
+
+/* Calm glass card */
+.card {
+  position: relative;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow);
+  border-radius: 28px;
+  padding: 20px;
+  margin-bottom: 14px;
+}
+
+.field-label { display: block; font-weight: 700; margin: 2px 4px 12px; font-size: 20px; letter-spacing: -0.01em; }
+textarea#msg {
+  width: 100%;
+  min-height: 170px;
+  resize: vertical;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--field);
+  border: 1.5px solid var(--field-border);
+  border-radius: 20px;
+  padding: 16px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+textarea#msg::placeholder { color: var(--muted); opacity: 0.8; }
+textarea#msg:focus { border-color: var(--ink); box-shadow: 0 0 0 4px rgba(14, 74, 70, 0.18); }
+.nudge { margin: 12px 4px 0; color: var(--red); font-weight: 700; font-size: 17px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+/* Buttons */
+button {
+  font: inherit; font-size: 17px; font-weight: 600;
+  min-height: 48px; border-radius: 999px; border: 0; cursor: pointer;
+  padding: 12px 20px;
+  touch-action: manipulation;
+  color: var(--text);
+  transition: transform 0.12s var(--ease), background-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+button:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+button:active:not(:disabled) { transform: scale(0.97); }
+
+/* Glass secondary */
+.btn-tinted {
+  background: var(--glass-strong);
+  color: var(--ink-2);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 6px 16px -8px rgba(40, 24, 10, 0.25);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+@media (prefers-color-scheme: dark) { .btn-tinted { color: var(--text); } }
+.btn-tinted:active:not(:disabled) { background: var(--glass); }
+.btn-plain { background: transparent; color: var(--ink); padding-left: 8px; padding-right: 8px; }
+.row .btn-tinted { flex: 1 1 140px; }
+
+/* Glass prominent */
+.btn-primary {
+  position: relative; overflow: hidden;
+  width: 100%; min-height: 60px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, rgba(22, 104, 98, 0.96), rgba(10, 58, 55, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), inset 0 -10px 20px rgba(0, 0, 0, 0.18), 0 14px 30px -10px rgba(0, 0, 0, 0.28);
+}
+.btn-primary::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 0; height: 52%;
+  border-radius: 999px 999px 40% 40%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.btn-primary:active:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 6px 14px -8px rgba(0, 0, 0, 0.25); }
+.btn-primary:disabled { opacity: 0.7; cursor: default; }
+
+/* Floating glass capsule bar */
+.bottom-bar {
+  position: sticky; bottom: 0; z-index: 5;
+  padding: 10px calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
+  background: transparent;
+}
+.bottom-bar::before {
+  content: ""; position: absolute; z-index: -1;
+  left: calc(env(safe-area-inset-left) + 8px); right: calc(env(safe-area-inset-right) + 8px);
+  top: 4px; bottom: calc(env(safe-area-inset-bottom) + 8px);
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 20px 44px -14px rgba(40, 24, 10, 0.40);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+}
+.hidden { display: none !important; }
+
+/* Steps */
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { display: flex; gap: 16px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--sep); }
+.step:first-child { border-top: 0; padding-top: 0; }
+.step:last-child { padding-bottom: 0; }
+.step-icon {
+  flex: none; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 17px; font-weight: 800; margin-top: 1px;
+  background: rgba(14, 74, 70, 0.10); color: var(--ink);
+}
+.step-body { min-width: 0; flex: 1; }
+.step-name { font-weight: 650; font-size: 17px; }
+.step-detail { color: var(--muted); font-size: 15px; overflow-wrap: anywhere; margin-top: 2px; }
+.step[data-state="pending"] .step-icon { background: transparent; border: 2px solid var(--sep); color: var(--muted); }
+.step[data-state="working"] .step-icon::before {
+  content: ""; width: 18px; height: 18px; border-radius: 50%;
+  border: 2.5px solid rgba(14, 74, 70, 0.18); border-top-color: var(--ink);
+  animation: spin 0.8s linear infinite;
+}
+.step[data-state="working"] .step-detail { color: var(--ink); font-weight: 600; }
+.step[data-state="done"] .step-icon { background: var(--green); color: #fff; }
+.step[data-state="skipped"] .step-icon { background: rgba(240, 166, 40, 0.18); color: var(--amber); border: 2px solid var(--amber); }
+.step[data-state="failed"] .step-icon { background: rgba(200, 44, 34, 0.12); color: var(--red); border: 2px solid var(--red); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Verdict hero: tinted glass, dominates the screen */
+.hero {
+  position: relative; overflow: hidden;
+  border-radius: 32px; padding: 26px 24px 28px; margin: 8px 0 14px;
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 28px 60px -18px rgba(0, 0, 0, 0.30);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 46%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.hero > * { position: relative; }
+.hero[data-risk="HIGH"] { background: linear-gradient(165deg, rgba(196, 50, 40, 0.94), rgba(132, 22, 18, 0.95)); }
+.hero[data-risk="MEDIUM"] { background: linear-gradient(165deg, rgba(250, 186, 70, 0.95), rgba(226, 140, 24, 0.95)); color: #231500; border-color: rgba(255, 255, 255, 0.45); }
+.hero[data-risk="LOW"] { background: linear-gradient(165deg, rgba(30, 128, 72, 0.94), rgba(14, 86, 50, 0.95)); }
+.hero-top { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.hero-emoji { font-size: 52px; line-height: 1; flex: none; }
+.hero-title {
+  font-family: var(--font-display); font-size: clamp(40px, 11.5vw, 50px); line-height: 1.0; font-weight: 800;
+  letter-spacing: -0.035em; margin: 0;
+}
+.hero-ink { color: inherit; }
+.hero-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 22px; }
+.hero-score {
+  font-family: var(--font-display); font-size: clamp(104px, 33vw, 140px); font-weight: 800; line-height: 0.86;
+  letter-spacing: -0.06em; font-variant-numeric: tabular-nums;
+}
+.hero-score small { font-size: 0.24em; font-weight: 700; letter-spacing: -0.01em; opacity: 0.85; margin-left: 6px; }
+.hero-risk {
+  display: inline-block; font-size: 15px; font-weight: 800; letter-spacing: 0.14em;
+  padding: 6px 12px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.20); border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.hero[data-risk="MEDIUM"] .hero-risk { background: rgba(255, 255, 255, 0.35); border-color: rgba(35, 21, 0, 0.18); }
+.hero-host {
+  margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.28);
+  font-family: var(--mono); font-size: 16px; overflow-wrap: anywhere; font-weight: 600;
+}
+.hero[data-risk="MEDIUM"] .hero-host { border-top-color: rgba(35, 21, 0, 0.18); }
+.pill {
+  display: inline-block; margin-top: 14px; padding: 7px 14px; border-radius: 999px;
+  font-size: 15px; font-weight: 700; background: rgba(255, 255, 255, 0.92); color: #1A1A1A;
+}
+.sandbox-line { margin-top: 12px; font-size: 16px; font-weight: 600; }
+
+.reasons { margin: 0; padding-left: 22px; font-size: 18px; }
+.reasons li { margin: 8px 0; overflow-wrap: anywhere; }
+.reasons li::marker { color: var(--coral); }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--sep); }
+.kv:first-child { border-top: 0; padding-top: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-weight: 650; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.agree { margin: 14px 0 0; padding: 12px 14px; border-radius: 18px; background: rgba(14, 74, 70, 0.10); color: var(--ink-2); font-weight: 650; }
+@media (prefers-color-scheme: dark) { .agree { background: rgba(63, 191, 175, 0.14); color: var(--text); } }
+
+/* Ah Ma card: a message bubble ready to forward */
+.card:has(.ahma-text) {
+  background: transparent; border: 0; box-shadow: none; padding: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.ahma-text {
+  position: relative;
+  margin: 0 0 10px auto; max-width: 92%;
+  padding: 14px 18px; border-radius: 26px 26px 8px 26px;
+  font-size: 19px; line-height: 1.5; overflow-wrap: anywhere;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, rgba(22, 112, 104, 0.95), rgba(12, 74, 70, 0.97));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 14px 30px -14px rgba(0, 0, 0, 0.25);
+}
+.ahma-text + .ahma-text { border-radius: 26px 8px 8px 26px; }
+.ahma-text:has(+ .ahma-text) { border-radius: 26px 26px 8px 26px; }
+.ahma-text[lang="zh"] { font-size: 20px; }
+.ahma-actions { display: flex; gap: 10px; margin-top: 16px; }
+.ahma-actions button { flex: 1; }
+.copied { margin: 10px 6px 0; color: var(--green); font-weight: 700; min-height: 1.45em; text-align: right; }
+
+details.evidence summary {
+  cursor: pointer; min-height: 48px; display: flex; align-items: center;
+  font-weight: 650; color: var(--ink); list-style: none;
+}
+details.evidence summary::-webkit-details-marker { display: none; }
+details.evidence summary::before { content: "\25B8"; margin-right: 10px; transition: transform 0.15s ease; }
+details.evidence[open] summary::before { transform: rotate(90deg); }
+pre.json {
+  margin: 8px 0 0; padding: 14px; border-radius: 16px; background: var(--field);
+  font-family: var(--mono); font-size: 13px; line-height: 1.5; color: var(--text);
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto;
+}
+.error-card { border: 2px solid var(--red); }
+.error-card h2 { margin: 0 0 8px; font-size: 22px; color: var(--red); letter-spacing: -0.01em; }
+.error-card p { margin: 0; overflow-wrap: anywhere; }
+.card h2.card-title { margin: 0 0 10px; font-size: 20px; font-weight: 700; }
+.fade-in { animation: fadeIn 0.45s var(--ease) both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+.result-foot { margin-top: 28px; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#copyFallback { position: fixed; top: 0; left: -9999px; opacity: 0; }
+
+/* Solid fallback when backdrop-filter is missing */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass: #FFFBF5; --glass-strong: #FFFFFF; }
+  .bottom-bar::before { background: #FFFBF5; }
+  @media (prefers-color-scheme: dark) {
+    :root { --glass: #16221F; --glass-strong: #1C2A28; }
+    .bottom-bar::before { background: #16221F; }
+  }
+}
+
+@media (min-width: 600px) {
+  header.top { padding-top: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  .step[data-state="working"] .step-icon::before { animation: none; border-color: var(--ink); }
+  button:active:not(:disabled) { transform: none; }
+}
+</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">🛡️</div>
+      <div>
+        <h1>KenaCheck</h1>
+        <p class="tagline">Don't click it. Detonate it.</p>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Home / input -->
+    <section id="homeView">
+      <p class="help">Got a strange SMS or WhatsApp? Paste it here and we will open the link safely for you, so nobody has to tap it.</p>
+      <div class="card">
+        <label class="field-label" for="msg">Paste the suspicious message here</label>
+        <textarea id="msg" placeholder="Paste the suspicious message here" autocomplete="off" autocapitalize="sentences" spellcheck="false"></textarea>
+        <p id="nudge" class="nudge hidden" role="alert">Please paste a message first, then tap Check.</p>
+        <div class="row">
+          <button type="button" id="pasteBtn" class="btn-tinted hidden">📋 Paste</button>
+          <button type="button" id="trySingpost" class="btn-tinted">Try: fake SingPost</button>
+          <button type="button" id="tryCpf" class="btn-tinted">Try: real CPF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Progress (checking and final state) -->
+    <section id="stepsView" class="hidden" aria-live="polite">
+      <h2 class="section-label" id="stepsLabel">Checking safely</h2>
+      <div class="card">
+        <ol class="steps" id="steps"></ol>
+      </div>
+    </section>
+
+    <!-- Error -->
+    <section id="errorView" class="hidden" role="alert">
+      <div class="card error-card">
+        <h2>Could not check this message</h2>
+        <p id="errorText"></p>
+      </div>
+    </section>
+
+    <!-- Result -->
+    <section id="resultView" class="hidden"></section>
+  </main>
+
+  <div class="bottom-bar" id="bottomBar">
+    <button type="button" id="checkBtn" class="btn-primary">Check this message</button>
+  </div>
+</div>
+<textarea id="copyFallback" aria-hidden="true" tabindex="-1" readonly></textarea>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAMPLE_SINGPOST = "SingPost: Your parcel is on hold. Pay $1.99 redelivery fee urgently within 24 hours and enter your OTP to confirm: https://singpost-redelivery-sg.xyz/pay";
+  var SAMPLE_CPF = "Reminder: check your CPF statement at https://www.cpf.gov.sg, no action needed.";
+
+  var STEPS = [
+    { key: "daytona", name: "Open link in a Daytona sandbox", wait: "Opening the link in a throwaway sandbox..." },
+    { key: "qwen", name: "Verdict from Qwen Cloud", wait: "Asking Qwen Cloud for a verdict..." },
+    { key: "nosana", name: "Second opinion on Nosana GPU", wait: "Asking a second model on Nosana..." },
+    { key: "alook", name: "Alert the family room on Alook", wait: "Waiting to alert the family room..." }
+  ];
+
+  var RISK_COPY = {
+    HIGH: { title: "Scam. Do not click.", emoji: "🛑" },
+    MEDIUM: { title: "Be careful.", emoji: "⚠️" },
+    LOW: { title: "Looks safe.", emoji: "✅" }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var msg = $("msg"), nudge = $("nudge"), checkBtn = $("checkBtn"), pasteBtn = $("pasteBtn");
+  var homeView = $("homeView"), stepsView = $("stepsView"), errorView = $("errorView"), resultView = $("resultView");
+  var bottomBar = $("bottomBar"), stepsList = $("steps"), stepsLabel = $("stepsLabel");
+  var busy = false;
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "text") node.textContent = attrs[k];
+        else if (k === "class") node.className = attrs[k];
+        else node.setAttribute(k, attrs[k]);
+      });
+    }
+    (children || []).forEach(function (c) {
+      if (c == null) return;
+      node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return node;
+  }
+
+  function str(v) { return v == null ? "" : String(v); }
+  function normRisk(r) {
+    var s = str(r).trim().toUpperCase();
+    return (s === "HIGH" || s === "MEDIUM" || s === "LOW") ? s : "MEDIUM";
+  }
+  function clampScore(n) {
+    var x = Number(n);
+    if (!isFinite(x)) return null;
+    return Math.max(0, Math.min(100, Math.round(x)));
+  }
+
+  // Paste button: only when the async clipboard API is available (secure context).
+  if (window.isSecureContext && navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+    pasteBtn.classList.remove("hidden");
+  }
+  pasteBtn.addEventListener("click", function () {
+    navigator.clipboard.readText().then(function (t) {
+      if (t) { msg.value = t; nudge.classList.add("hidden"); }
+      msg.focus();
+    }).catch(function () {
+      pasteBtn.classList.add("hidden");
+      msg.focus();
+    });
+  });
+
+  $("trySingpost").addEventListener("click", function () { msg.value = SAMPLE_SINGPOST; nudge.classList.add("hidden"); });
+  $("tryCpf").addEventListener("click", function () { msg.value = SAMPLE_CPF; nudge.classList.add("hidden"); });
+  msg.addEventListener("input", function () { if (msg.value.trim()) nudge.classList.add("hidden"); });
+
+  function setStep(li, state, detail) {
+    li.setAttribute("data-state", state);
+    var icon = li.querySelector(".step-icon");
+    var det = li.querySelector(".step-detail");
+    var sr = li.querySelector(".sr-only");
+    icon.textContent = state === "done" ? "\u2713" : state === "failed" ? "\u2715" : state === "skipped" ? "\u2013" : "";
+    det.textContent = detail || "";
+    var label = { pending: "waiting", working: "working", done: "done", skipped: "skipped", failed: "failed" }[state] || state;
+    sr.textContent = " (" + label + ")";
+  }
+
+  function buildSteps() {
+    stepsList.textContent = "";
+    STEPS.forEach(function (s) {
+      var li = el("li", { class: "step", "data-key": s.key }, [
+        el("span", { class: "step-icon", "aria-hidden": "true" }),
+        el("div", { class: "step-body" }, [
+          el("div", { class: "step-name" }, [s.name, el("span", { class: "sr-only" })]),
+          el("div", { class: "step-detail" })
+        ])
+      ]);
+      stepsList.appendChild(li);
+      setStep(li, "working", s.wait);
+    });
+  }
+
+  function finalSteps(d) {
+    var ran = (d && d.ran) || {};
+    var v = d.verdict || {};
+    var so = d.secondOpinion;
+    var al = d.alook || {};
+    var rows = stepsList.querySelectorAll(".step");
+    var detonatedIn = str(d.detonatedIn);
+
+    // Daytona
+    if (ran.daytona === true) setStep(rows[0], "done", detonatedIn || "Daytona sandbox");
+    else setStep(rows[0], /^detonation failed/i.test(detonatedIn) ? "failed" : "skipped", detonatedIn || "Not run");
+
+    // Qwen
+    if (ran.qwen === true) setStep(rows[1], "done", str(v.source) || "Qwen Cloud");
+    else if (d.qwenError) setStep(rows[1], "failed", str(d.qwenError));
+    else setStep(rows[1], "skipped", "no key");
+
+    // Nosana
+    if (ran.nosana === true) setStep(rows[2], "done", (so && str(so.source)) || "Nosana GPU");
+    else if (d.nosanaError) setStep(rows[2], "failed", str(d.nosanaError));
+    else setStep(rows[2], "skipped", "no key");
+
+    // Alook
+    if (ran.alook === true) setStep(rows[3], "done", "Sent to family room");
+    else setStep(rows[3], al.detail ? "failed" : "skipped", str(al.detail) || "Not sent");
+
+    stepsLabel.textContent = "What ran";
+  }
+
+  function showError(text) {
+    $("errorText").textContent = text;
+    errorView.classList.remove("hidden");
+  }
+
+  function resetBusy() {
+    busy = false;
+    checkBtn.disabled = false;
+    checkBtn.textContent = "Check this message";
+  }
+
+  function goHome() {
+    resultView.classList.add("hidden");
+    resultView.textContent = "";
+    stepsView.classList.add("hidden");
+    errorView.classList.add("hidden");
+    homeView.classList.remove("hidden");
+    bottomBar.classList.remove("hidden");
+    stepsLabel.textContent = "Checking safely";
+    resetBusy();
+    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+
+  function copyText(text, feedback) {
+    function ok() {
+      feedback.textContent = "Copied";
+      setTimeout(function () { feedback.textContent = ""; }, 2000);
+    }
+    function fallback() {
+      var ta = $("copyFallback");
+      ta.value = text;
+      ta.removeAttribute("readonly");
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var done = false;
+      try { done = document.execCommand("copy"); } catch (e) { done = false; }
+      ta.setAttribute("readonly", "");
+      ta.blur();
+      if (done) ok(); else feedback.textContent = "Could not copy. Press and hold the text to copy it.";
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function renderResult(d) {
+    resultView.textContent = "";
+    var v = d.verdict || {};
+    var risk = normRisk(v.risk);
+    var copy = RISK_COPY[risk];
+    var score = clampScore(v.score);
+    var source = str(v.source);
+    var isFallback = /^rule-based fallback/i.test(source);
+    var ev = d.evidence || null;
+
+    // Hero
+    var hero = el("div", { class: "hero fade-in", "data-risk": risk, role: "status" }, [
+      el("div", { class: "hero-top" }, [
+        el("span", { class: "hero-emoji", "aria-hidden": "true", text: copy.emoji }),
+        el("h2", { class: "hero-title", text: copy.title })
+      ]),
+      el("div", { class: "hero-meta" }, [
+        score == null ? null : el("span", { class: "hero-score" }, [String(score), el("small", { text: "/100" })]),
+        el("span", { class: "hero-risk hero-ink", text: risk + " RISK" })
+      ]),
+      (d.host || d.url) ? el("div", { class: "hero-host hero-ink", text: str(d.host || d.url) }) : null,
+      isFallback ? el("span", { class: "pill", text: "Rule-based fallback (AI did not run)" }) : null,
+      (ev && ev.unreachable === true) ? el("div", { class: "sandbox-line hero-ink", text: "Sandbox result: link did not load (" + str(ev.error || "unknown reason") + ")" }) : null
+    ]);
+    resultView.appendChild(hero);
+
+    // Why
+    var reasons = Array.isArray(v.reasons) ? v.reasons : [];
+    if (reasons.length) {
+      var ul = el("ul", { class: "reasons" });
+      reasons.forEach(function (r) { ul.appendChild(el("li", { text: str(r) })); });
+      resultView.appendChild(el("h2", { class: "section-label", text: "Why" }));
+      resultView.appendChild(el("div", { class: "card" }, [ul]));
+    }
+
+    // Verdict source
+    resultView.appendChild(el("h2", { class: "section-label", text: "Verdict by" }));
+    resultView.appendChild(el("div", { class: "card" }, [
+      el("dl", { style: "margin:0" }, [
+        el("div", { class: "kv" }, [el("dt", { text: "Source" }), el("dd", { text: source || "Unknown" })])
+      ])
+    ]));
+
+    // Second opinion
+    var so = d.secondOpinion;
+    if (so && typeof so === "object") {
+      var soRisk = normRisk(so.risk);
+      var soScore = clampScore(so.score);
+      var agreeText = soRisk === risk
+        ? "Both models agree: " + risk + " risk."
+        : "The models disagree: the second opinion says " + soRisk + ". We keep the higher risk, " + risk + ".";
+      resultView.appendChild(el("h2", { class: "section-label", text: "Second opinion" }));
+      resultView.appendChild(el("div", { class: "card" }, [
+        el("dl", { style: "margin:0" }, [
+          el("div", { class: "kv" }, [el("dt", { text: "Source" }), el("dd", { text: str(so.source) || "Unknown" })]),
+          el("div", { class: "kv" }, [el("dt", { text: "Risk" }), el("dd", { text: soRisk + (soScore == null ? "" : " (" + soScore + "/100)") })]),
+          so.reason ? el("div", { class: "kv" }, [el("dt", { text: "Reason" }), el("dd", { text: str(so.reason) })]) : null
+        ]),
+        el("p", { class: "agree", text: agreeText })
+      ]));
+    }
+
+    // Send to Ah Ma
+    var en = str(v.tellAhMaEn), zh = str(v.tellAhMaZh);
+    if (en || zh) {
+      var shareText = [en, zh].filter(Boolean).join("\n\n");
+      var feedback = el("p", { class: "copied", "aria-live": "polite" });
+      var actions = el("div", { class: "ahma-actions" });
+      if (navigator.share) {
+        var shareBtn = el("button", { type: "button", class: "btn-tinted", text: "Share" });
+        shareBtn.addEventListener("click", function () {
+          navigator.share({ text: shareText }).catch(function () {});
+        });
+        actions.appendChild(shareBtn);
+      }
+      var copyBtn = el("button", { type: "button", class: "btn-tinted", text: "Copy" });
+      copyBtn.addEventListener("click", function () { copyText(shareText, feedback); });
+      actions.appendChild(copyBtn);
+      resultView.appendChild(el("h2", { class: "section-label", text: "Send this to Ah Ma" }));
+      resultView.appendChild(el("div", { class: "card" }, [
+        en ? el("p", { class: "ahma-text", lang: "en", text: en }) : null,
+        zh ? el("p", { class: "ahma-text", lang: "zh", text: zh }) : null,
+        actions,
+        feedback
+      ]));
+    }
+
+    // Evidence
+    var pre = el("pre", { class: "json" });
+    try { pre.textContent = JSON.stringify(d, null, 2); } catch (e) { pre.textContent = "(could not display)"; }
+    resultView.appendChild(el("div", { class: "card" }, [
+      el("details", { class: "evidence" }, [el("summary", { text: "Evidence for judges" }), pre])
+    ]));
+
+    // Again
+    var again = el("button", { type: "button", class: "btn-primary", text: "Check another message" });
+    again.addEventListener("click", goHome);
+    resultView.appendChild(el("div", { class: "result-foot" }, [again]));
+
+    // Move the honest steps list below the result content, before evidence
+    resultView.insertBefore(stepsView, resultView.children[resultView.children.length - 2]);
+    resultView.classList.remove("hidden");
+  }
+
+  function restoreStepsView() {
+    // Put stepsView back in main if it was moved into the result view
+    var main = $("main");
+    if (stepsView.parentNode !== main) main.insertBefore(stepsView, errorView);
+  }
+
+  var _goHome = goHome;
+  goHome = function () { restoreStepsView(); _goHome(); };
+
+  function check() {
+    if (busy) return;
+    var text = msg.value.trim();
+    if (!text) {
+      nudge.classList.remove("hidden");
+      msg.focus();
+      return;
+    }
+    busy = true;
+    restoreStepsView();
+    nudge.classList.add("hidden");
+    errorView.classList.add("hidden");
+    resultView.classList.add("hidden");
+    checkBtn.disabled = true;
+    checkBtn.textContent = "Checking...";
+    stepsLabel.textContent = "Checking safely";
+    buildSteps();
+    stepsView.classList.remove("hidden");
+    stepsView.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+
+    fetch("/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text })
+    }).then(function (res) {
+      return res.text().then(function (body) {
+        var data = null;
+        try { data = JSON.parse(body); } catch (e) { data = null; }
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    }).then(function (r) {
+      var d = r.data;
+      if (!d || typeof d !== "object") {
+        stepsView.classList.add("hidden");
+        showError("The server sent back something unexpected (HTTP " + r.status + "). Please try again.");
+        resetBusy();
+        return;
+      }
+      if (d.error) {
+        stepsView.classList.add("hidden");
+        showError(str(d.error));
+        resetBusy();
+        return;
+      }
+      if (!d.verdict) {
+        stepsView.classList.add("hidden");
+        showError("No verdict came back. Please try again.");
+        resetBusy();
+        return;
+      }
+      finalSteps(d);
+      homeView.classList.add("hidden");
+      bottomBar.classList.add("hidden");
+      renderResult(d);
+      busy = false;
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }).catch(function () {
+      stepsView.classList.add("hidden");
+      showError("Could not reach KenaCheck. Check your internet connection and try again.");
+      resetBusy();
+    });
+  }
+
+  checkBtn.addEventListener("click", check);
+})();
+</script>
+</body>
+</html>

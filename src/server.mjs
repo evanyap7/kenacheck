@@ -88,6 +88,9 @@ createServer(async (req, res) => {
   const appFile = new URL("../public/app.html", import.meta.url), iconFile = new URL("../public/icon.png", import.meta.url);
   if (req.url === "/icon.png" && existsSync(iconFile)) { res.setHeader("content-type", "image/png"); return res.end(readFileSync(iconFile)); }
   res.setHeader("content-type", "text/html");
+  // Design variants live beside app.html as app-<name>.html (name is letters and digits only).
+  const variant = /^\/(app-[a-z0-9]+)$/.exec(req.url ?? "");
+  if (variant) { const f = new URL(`../public/${variant[1]}.html`, import.meta.url); if (existsSync(f)) return res.end(readFileSync(f, "utf8")); }
   if (req.url?.startsWith("/app") && existsSync(appFile)) return res.end(readFileSync(appFile, "utf8"));
   // The labelled simulation page is served to this machine only, never through a tunnel.
   const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? "");
