@@ -5,6 +5,8 @@
 **1st place at Daytona HackSprint Singapore** (19 Dec 2026). Built and demoed
 the same afternoon by a team of two: Evan Yap and Han Jia Wei.
 
+[Pitch video (2:29)](https://youtu.be/5OFc4-esvS8), with screen captures of a real check.
+
 <p><img src="docs/first-place.jpg" width="420" alt="Evan Yap and Jia Wei standing under a screen that reads 1st place, JEWY, KenaCheck."></p>
 
 A scam link checker for Singapore families. Ah Ma forwards a suspicious
