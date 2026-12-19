@@ -10,7 +10,8 @@ the same afternoon by a team of two: Evan Yap and Jiawei.
 A scam link checker for Singapore families. Ah Ma forwards a suspicious
 SingPost, DBS or OCBC message. Instead of anyone clicking the link, KenaCheck
 opens it inside a disposable sandbox, reads what the page asks for, and tells
-the family in plain English and Chinese whether it looks like a scam.
+the family in plain English and Chinese what it found, or that no red flags
+were found.
 
 ## How it works
 
