@@ -1,0 +1,1 @@
+{"dependencies":{"@daytona/sdk":"^2"},"description":"Don't click it. Detonate it. Scam-link detonation in a Daytona sandbox + Qwen verdict.","engines":{"node":">=20"},"name":"kenacheck","private":true,"scripts":{"start":"node src/server.mjs","test":"node --test"},"type":"module","version":"0.1.0"}
