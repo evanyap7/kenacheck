@@ -43,7 +43,25 @@ const text = html.replace(/<script[\\s\\S]*?<\\/script>/gi, " ").replace(/<style
   .replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 1500);
 const out = { finalUrl: current, chain, status: error ? 0 : (res ? res.status : 0), title, inputs,
   forms: (html.match(/<form/gi) || []).length, text };
-if (error) { out.unreachable = true; out.error = error; }
+if (error) {
+  out.unreachable = true; out.error = error;
+  // Tell a dead domain apart from a sandbox that is not allowed onto the open web.
+  try {
+    const dns = await import("node:dns/promises");
+    try { out.dns = (await dns.lookup(new URL(current).hostname, { all: true })).map((a) => a.address).slice(0, 4); }
+    catch (e) { out.dns = []; out.dnsError = String(Object(e).code || e).slice(0, 60); }
+    if (out.dns.length) {
+      try { await fetch("https://example.com", { signal: AbortSignal.timeout(5000) }); }
+      catch (e) {
+        out.networkRestricted = true;
+        out.error = "sandbox network policy blocked the page fetch; domain resolves to " + out.dns.join(", ");
+        out.note = "The sandbox could not reach the open web at all (control fetch failed too). This is a sandbox limit and says nothing about whether the site is safe.";
+      }
+    } else {
+      out.error = "domain does not resolve (" + out.dnsError + "): the link is dead or was taken down";
+    }
+  } catch (e) {}
+}
 console.log(JSON.stringify(out));
 })().catch((e) => { console.log(JSON.stringify({ finalUrl: ${JSON.stringify(url)}, chain: [], status: 0, title: "",
   inputs: [], forms: 0, text: "", unreachable: true, error: String(e).slice(0, 200) })); });
@@ -95,7 +113,12 @@ async function runLocally(url) {
 }
 
 const short = (e) => String(e?.message ?? e).replace(/\s+/g, " ").slice(0, 150);
-const lastJson = (s) => JSON.parse(String(s).trim().split("\n").pop());
+// Sandbox output can carry extra lines (npm notices), so take the last line that parses as JSON.
+const lastJson = (s) => {
+  const lines = String(s).split("\n").map((l) => l.trim()).filter((l) => l.startsWith("{"));
+  for (let i = lines.length - 1; i >= 0; i--) { try { return JSON.parse(lines[i]); } catch {} }
+  throw new Error("no JSON line in sandbox output: " + String(s).trim().slice(0, 80));
+};
 
 export async function detonate(url) {
   if (!process.env.DAYTONA_API_KEY) return runLocally(url);
@@ -126,7 +149,7 @@ export async function detonate(url) {
     try {
       const res = await sandbox.process.codeRun(code);
       if (!String(res?.result ?? "").trim()) throw new Error(`no output (exit ${res?.exitCode})`);
-      return { where: "Daytona sandbox (v0 fallback)", page: lastJson(res.result) };
+      return { where: "Daytona sandbox", page: lastJson(res.result) };
     } finally { await Promise.resolve().then(() => sandbox.delete()).catch(() => {}); }
   } catch (e) {
     throw new Error(`Detonation failed. v2: ${v2reason}; v0: ${short(e)}`);
