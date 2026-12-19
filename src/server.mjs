@@ -6,9 +6,13 @@ import { qwenVerdict } from "./qwen.mjs";
 import { nosanaVerdict } from "./nosana.mjs";
 import { sendToAlook } from "./alook.mjs";
 
-// tiny .env loader (no dependency)
-if (existsSync(".env")) for (const line of readFileSync(".env", "utf8").split("\n")) {
-  const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*)\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+// tiny .env loader (no dependency): CRLF safe, strips one pair of quotes, skips # comments,
+// never overrides a value already set in process.env.
+if (existsSync(".env")) for (const raw of readFileSync(".env", "utf8").split(/\r?\n/)) {
+  const line = raw.trim(); if (!line || line.startsWith("#")) continue;
+  const m = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/); if (!m) continue;
+  const v = m[2].replace(/^(["'])(.*)\1$/, "$2");
+  if (!process.env[m[1]]) process.env[m[1]] = v;
 }
 
 export async function check(message) {
@@ -27,22 +31,38 @@ export async function check(message) {
     nosanaVerdict({ message, url, evidence: detonation.page, heuristicFlags: flags }),
   ]);
   let verdict = q.status === "fulfilled" ? q.value : null;
-  if (q.status === "rejected") detonation.qwenError = q.reason.message;
+  if (q.status === "rejected") detonation.qwenError = String(q.reason?.message ?? q.reason);
   const secondOpinion = n.status === "fulfilled" ? n.value : null;
-  if (n.status === "rejected") detonation.nosanaError = n.reason.message;
-  if (!verdict) verdict = { ...ruleVerdict(msg.score, page.score, flags), source: "Rule-based fallback (no DASHSCOPE_API_KEY — not a Qwen call)" };
-  // Safety consensus: never let a second opinion talk us DOWN from a higher risk.
-  const rank = { LOW: 0, MEDIUM: 1, HIGH: 2 };
-  if (secondOpinion && rank[secondOpinion.risk] > rank[verdict.risk]) {
-    verdict = { ...verdict, risk: secondOpinion.risk, score: Math.max(verdict.score, secondOpinion.score ?? 0),
-      reasons: [...(verdict.reasons ?? []), `Nosana second opinion raised this: ${secondOpinion.reason}`] };
+  if (n.status === "rejected") detonation.nosanaError = String(n.reason?.message ?? n.reason);
+  if (!verdict) {
+    const hasKey = Boolean(process.env.DASHSCOPE_API_KEY ?? process.env.QWEN_API_KEY);
+    verdict = { ...ruleVerdict(msg.score, page.score, flags), source: hasKey
+      ? "Rule-based fallback (Qwen Cloud call failed, not a Qwen verdict)"
+      : "Rule-based fallback (no DASHSCOPE_API_KEY, not a Qwen call)" };
   }
+  // Safety consensus: never let a second opinion talk us DOWN from a higher risk.
+  // Unknown risk values rank as -1 so they can never raise the verdict.
+  const rank = (r) => ({ LOW: 0, MEDIUM: 1, HIGH: 2 })[String(r ?? "").toUpperCase()] ?? -1;
+  try {
+    if (secondOpinion && rank(secondOpinion.risk) > rank(verdict.risk)) {
+      const s = Number(secondOpinion.score), base = Number(verdict.score);
+      verdict = { ...verdict, risk: String(secondOpinion.risk).toUpperCase(),
+        score: Math.max(Number.isFinite(base) ? base : 0, Number.isFinite(s) ? s : 0),
+        reasons: [...(verdict.reasons ?? []), `Nosana second opinion raised this: ${secondOpinion.reason}`] };
+    }
+  } catch (e) { detonation.nosanaError = detonation.nosanaError ?? `consensus skipped: ${e.message}`; }
   let alook = { sent: false, detail: "not attempted" };
   try { alook = await sendToAlook({ message, url, verdict, secondOpinion }); }
   catch (e) { alook = { sent: false, detail: e.message }; }
+  const ran = {
+    daytona: String(detonation.where ?? "").startsWith("Daytona"),
+    qwen: String(verdict.source ?? "").startsWith("Qwen Cloud"),
+    nosana: Boolean(secondOpinion),
+    alook: Boolean(alook?.sent),
+  };
   return { url, host: msg.host, detonatedIn: detonation.where, evidence: detonation.page,
     qwenError: detonation.qwenError ?? null, nosanaError: detonation.nosanaError ?? null,
-    verdict, secondOpinion, alook };
+    verdict, secondOpinion, alook, ran };
 }
 
 const page = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
@@ -50,10 +70,15 @@ const demo = readFileSync(new URL("../public/demo-singpost.html", import.meta.ur
 
 createServer(async (req, res) => {
   if (req.method === "POST" && req.url === "/check") {
-    let body = ""; for await (const c of req) body += c;
     res.setHeader("content-type", "application/json");
-    try { return res.end(JSON.stringify(await check(String(JSON.parse(body || "{}").message ?? "")))); }
-    catch (e) { return res.end(JSON.stringify({ error: String(e.message ?? e) })); }
+    let message;
+    try {
+      let body = ""; for await (const c of req) { body += c; if (body.length > 100000) throw new Error("body too large"); }
+      const parsed = JSON.parse(body || "{}");
+      message = String(parsed?.message ?? "");
+    } catch (e) { res.statusCode = 400; return res.end(JSON.stringify({ error: `Invalid request body: ${e.message}` })); }
+    try { return res.end(JSON.stringify(await check(message))); }
+    catch (e) { res.statusCode = 500; return res.end(JSON.stringify({ error: String(e?.message ?? e) })); }
   }
   if (req.url === "/health") {
     res.setHeader("content-type", "application/json");
@@ -61,4 +86,4 @@ createServer(async (req, res) => {
   }
   res.setHeader("content-type", "text/html");
   res.end(req.url?.startsWith("/demo") ? demo : page);
-}).listen(process.env.PORT ?? 3000, () => console.log("KenaCheck → http://localhost:" + (process.env.PORT ?? 3000)));
+}).listen(process.env.PORT ?? 3000, () => console.log("KenaCheck at http://localhost:" + (process.env.PORT ?? 3000)));
