@@ -3,9 +3,9 @@
 **Don't click it. Detonate it.**
 
 **1st place at Daytona HackSprint Singapore** (19 Dec 2026). Built and demoed
-the same afternoon by a team of two: Evan Yap and Jiawei.
+the same afternoon by a team of two: Evan Yap and Han Jia Wei.
 
-<p><img src="docs/first-place.jpg" width="420" alt="Evan Yap and Jiawei standing under a screen that reads 1st place, JEWY, KenaCheck."></p>
+<p><img src="docs/first-place.jpg" width="420" alt="Evan Yap and Jia Wei standing under a screen that reads 1st place, JEWY, KenaCheck."></p>
 
 A scam link checker for Singapore families. Ah Ma forwards a suspicious
 SingPost, DBS or OCBC message. Instead of anyone clicking the link, KenaCheck
