@@ -1,46 +1,72 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KenaCheck — Don't click it. Detonate it.</title>
+<title>KenaCheck · Don't click it. Detonate it.</title>
 <style>
 body{font-family:system-ui;max-width:760px;margin:32px auto;padding:0 16px;color:#111}
 textarea{width:100%;height:110px;padding:12px;border-radius:12px;border:1px solid #ccc;font-size:16px;box-sizing:border-box}
 button{padding:12px 20px;border-radius:12px;border:0;background:#111;color:#fff;font-size:16px;cursor:pointer;margin:8px 8px 8px 0}
+button:disabled{opacity:.5;cursor:wait}
 button.ghost{background:#eee;color:#111}
 .card{border-radius:16px;padding:20px;margin-top:18px;display:none}
 .HIGH{background:#fde8e8;border:2px solid #d32f2f}.MEDIUM{background:#fff4d6;border:2px solid #e6a100}.LOW{background:#e6f7e9;border:2px solid #2e9e4f}
 .big{font-size:34px;font-weight:800}.muted{color:#555;font-size:14px}pre{background:#111;color:#eee;padding:14px;border-radius:12px;overflow:auto;font-size:12px}
-.step{opacity:.35}.step.on{opacity:1;font-weight:700}
+.step{color:#767676}.step.on{color:#111;font-weight:700}.step.skip{opacity:1;color:#666;text-decoration:line-through;cursor:help}
+.why{font-size:12px;color:#595959;text-decoration:none;display:inline}
 </style>
 <h1>🛡️ KenaCheck</h1>
-<p><b>Don't click it. Detonate it.</b> Forward us the suspicious message — our agent opens the link inside a disposable <b>Daytona sandbox</b>, and <b>Qwen Cloud</b> explains the verdict in plain English (and Chinese, for Ah Ma).</p>
-<textarea id="m" placeholder="Paste the suspicious WhatsApp / SMS message here…"></textarea>
+<p><b>Don't click it. Detonate it.</b> Forward us the suspicious message: our agent opens the link inside a disposable <b>Daytona sandbox</b>, and <b>Qwen Cloud</b> explains the verdict in plain English (and Chinese, for Ah Ma).</p>
+<textarea id="m" placeholder="Paste the suspicious WhatsApp / SMS message here..."></textarea>
 <div>
-<button onclick="run()">💥 Detonate this link</button>
+<button id="go" onclick="run()">💥 Detonate this link</button>
 <button class="ghost" onclick="preset('scam')">Demo: fake SingPost</button>
 <button class="ghost" onclick="preset('real')">Demo: real gov.sg</button>
 </div>
 <p class="muted"><span class="step" id="s1">1. Extract link</span> → <span class="step" id="s2">2. Detonate in Daytona sandbox</span> → <span class="step" id="s3">3. Qwen verdict</span> → <span class="step" id="s4">4. Nosana second opinion</span> → <span class="step" id="s5">5. Alook family room</span></p>
 <div class="card" id="out"></div>
-<details><summary class="muted">Evidence (for judges)</summary><pre id="ev">—</pre></details>
+<details><summary class="muted">Evidence (for judges)</summary><pre id="ev">-</pre></details>
 <script>
 const $=id=>document.getElementById(id);
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const STEPS=["s1","s2","s3","s4","s5"];
 function preset(k){$("m").value = k==="scam"
  ? "SingPost: Your parcel is on hold. Pay $1.99 redelivery fee urgently within 24 hours and enter your OTP to confirm: https://singpost-redelivery-sg.xyz/pay"
- : "Reminder: check your CPF statement at https://www.cpf.gov.sg — no action needed.";}
+ : "Reminder: check your CPF statement at https://www.cpf.gov.sg, no action needed.";}
+function resetSteps(){STEPS.forEach(id=>{const e=$(id);e.classList.remove("on","skip");e.title="";const w=e.nextElementSibling;if(w&&w.classList.contains("why"))w.remove();});}
+function mark(id,ok,reason){const e=$(id);
+  if(ok){e.classList.add("on");return;}
+  e.classList.add("skip");e.title=reason||"skipped";
+  e.insertAdjacentHTML("afterend",` <span class="why">(${esc(reason||"skipped")})</span>`);}
+function showError(msg){$("out").className="card MEDIUM";$("out").style.display="block";$("out").innerHTML="<b>"+esc(msg)+"</b>";}
 async function run(){
-  ["s1","s2","s3","s4","s5"].forEach(id=>$(id).classList.remove("on")); $("s1").classList.add("on");
-  $("out").style.display="none";
-  setTimeout(()=>$("s2").classList.add("on"),400);
-  const r=await fetch("/check",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:$("m").value})});
-  const d=await r.json(); ["s3","s4","s5"].forEach(id=>$(id).classList.add("on"));
-  if(d.error){$("out").className="card MEDIUM";$("out").style.display="block";$("out").innerHTML="<b>"+d.error+"</b>";return;}
-  const v=d.verdict, icon=v.risk==="HIGH"?"🔴":v.risk==="MEDIUM"?"🟠":"🟢";
-  $("out").className="card "+v.risk; $("out").style.display="block";
-  $("out").innerHTML=`<div class="big">${icon} ${v.risk} RISK · ${v.score}/100</div>
-    <p class="muted">Link: ${d.url}<br>Detonated in: ${d.detonatedIn}<br>Verdict by: ${v.source}</p>
-    <ul>${(v.reasons||[]).map(x=>"<li>"+x+"</li>").join("")}</ul>
-    ${d.secondOpinion?`<p><b>Second opinion — ${d.secondOpinion.source}:</b> ${d.secondOpinion.risk} (${d.secondOpinion.score}/100) — ${d.secondOpinion.reason}</p>`:""}
-    <p class="muted">${d.alook?.sent?"✅ Sent to Alook family safety room":"Alook: "+(d.alook?.detail??"not configured")}</p>
-    <p><b>Send this to Ah Ma:</b><br>${v.tellAhMaEn}<br>${v.tellAhMaZh}</p>`;
-  $("ev").textContent=JSON.stringify(d,null,2);
+  const btn=$("go"); btn.disabled=true; btn.textContent="Detonating...";
+  resetSteps(); $("out").style.display="none";
+  try{
+    let d;
+    try{
+      const r=await fetch("/check",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:$("m").value})});
+      d=await r.json();
+    }catch(e){showError("Could not reach the KenaCheck server: "+e.message);return;}
+    $("ev").textContent=JSON.stringify(d,null,2);
+    if(d.error){showError(d.error);return;}
+    const ran=d.ran||{}, v=d.verdict||{};
+    mark("s1",Boolean(d.url),"no link found");
+    mark("s2",ran.daytona,"skipped: "+(d.detonatedIn||"no Daytona key"));
+    mark("s3",ran.qwen,d.qwenError?"failed: "+d.qwenError:"skipped: no key");
+    mark("s4",ran.nosana,d.nosanaError?"failed: "+d.nosanaError:"skipped: no key");
+    mark("s5",ran.alook,d.alook?.detail||"not configured");
+    const risk=["HIGH","MEDIUM","LOW"].includes(v.risk)?v.risk:"MEDIUM";
+    const icon=risk==="HIGH"?"🔴":risk==="MEDIUM"?"🟠":"🟢";
+    const so=d.secondOpinion, ev=d.evidence;
+    $("out").className="card "+risk; $("out").style.display="block";
+    $("out").innerHTML=`<div class="big">${icon} ${esc(risk)} RISK · ${esc(v.score)}/100</div>
+    <p class="muted">Link: ${esc(d.url)}<br>Detonated in: ${esc(d.detonatedIn)}<br>Verdict by: ${esc(v.source)}</p>
+    ${ev&&ev.unreachable?`<p class="muted">Sandbox result: link did not load (${esc(ev.error||"no response")})</p>`:""}
+    <ul>${(Array.isArray(v.reasons)?v.reasons:[]).map(x=>"<li>"+esc(x)+"</li>").join("")}</ul>
+    ${so?`<p><b>Second opinion, ${esc(so.source)}:</b> ${esc(so.risk)} (${esc(so.score)}/100): ${esc(so.reason)}</p>`:""}
+    <p class="muted">${d.alook?.sent?"✅ Sent to Alook family safety room":"Alook: "+esc(d.alook?.detail??"not configured")}</p>
+    ${d.qwenError?`<p class="muted">Qwen error: ${esc(d.qwenError)}</p>`:""}
+    ${d.nosanaError?`<p class="muted">Nosana error: ${esc(d.nosanaError)}</p>`:""}
+    <p><b>Send this to Ah Ma:</b><br>${esc(v.tellAhMaEn)}<br>${esc(v.tellAhMaZh)}</p>`;
+  }catch(e){showError("Something went wrong showing the result: "+e.message);}
+  finally{btn.disabled=false;btn.textContent="💥 Detonate this link";}
 }
 </script>
