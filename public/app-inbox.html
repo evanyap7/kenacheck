@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KenaCheck">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>KenaCheck inbox</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #111113;
+    --muted: #5f5f66;
+    --bubble: #e9e9eb;
+    --line: #d9d9de;
+    --blue: #0a5dc2;
+    --dark: #1c1c1e;
+    --green-bg: #e6f4ea;
+    --green-fg: #146c2e;
+    --amber-bg: #fff3d1;
+    --amber-fg: #7a4f00;
+    --red-bg: #fdecea;
+    --red-line: #f3b9b3;
+    --red-fg: #a3190f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #f2f2f7;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.4;
+    -webkit-text-size-adjust: 100%;
+  }
+  .app {
+    max-width: 430px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
+    background: var(--bg);
+    position: relative;
+  }
+  header.top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left));
+    background: rgba(255, 255, 255, 0.86);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid var(--line);
+  }
+  h1 {
+    margin: 0;
+    font-size: 34px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .subtitle { margin: 2px 0 8px; color: var(--muted); font-size: 17px; }
+  .note {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.35;
+    color: #3d3d42;
+    background: #f2f2f7;
+    border-radius: 12px;
+    padding: 8px 10px;
+  }
+  main {
+    padding: 8px calc(14px + env(safe-area-inset-right)) calc(190px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  }
+  .day { text-align: center; color: var(--muted); font-size: 15px; margin: 12px 0 6px; }
+  .row { margin: 14px 0; }
+  .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 6px 4px; }
+  .sender { font-weight: 600; font-size: 17px; }
+  .time { color: var(--muted); font-size: 15px; white-space: nowrap; }
+  .bubble {
+    display: inline-block;
+    max-width: 88%;
+    background: var(--bubble);
+    color: #000;
+    padding: 10px 14px;
+    border-radius: 20px;
+    border-bottom-left-radius: 6px;
+    font-size: 17px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .bubble a { color: #0a4fa8; text-decoration: underline; }
+  .tag {
+    display: inline-block;
+    margin: 6px 0 0 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .tag.safe { background: var(--green-bg); color: var(--green-fg); }
+  .tag.warn { background: var(--amber-bg); color: var(--amber-fg); }
+  .card {
+    margin: 14px 0;
+    border-radius: 20px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    background: #f7f7fa;
+  }
+  .card h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.3; }
+  .card p { margin: 4px 0; }
+  .card .lead { display: flex; gap: 10px; align-items: flex-start; }
+  .card .icon { font-size: 26px; line-height: 1.1; }
+  .held { background: #eef4fd; border-color: #c4d8f3; }
+  .steps { list-style: none; margin: 10px 0 0; padding: 0; }
+  .steps li { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 16px; color: #26262b; }
+  .spin {
+    flex: 0 0 auto;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2.5px solid #b8cbe6;
+    border-top-color: var(--blue);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .blocked { background: var(--red-bg); border-color: var(--red-line); }
+  .blocked h2 { color: var(--red-fg); }
+  .score { font-weight: 700; color: var(--red-fg); }
+  .reasons { margin: 6px 0; padding-left: 22px; }
+  .reasons li { margin: 3px 0; }
+  .instead {
+    margin-top: 10px;
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--red-line);
+  }
+  .instead h3 { margin: 0 0 4px; font-size: 16px; color: var(--muted); font-weight: 600; }
+  .instead p { font-size: 18px; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-weight: 600; color: #26262b; }
+  .plain {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    border: 1px dashed var(--red-line);
+  }
+  .neutral { background: #f4f4f6; }
+  .honest { margin: 6px 6px 0; font-size: 14px; line-height: 1.4; color: var(--muted); }
+  .honest p { margin: 2px 0; }
+  .dock {
+    position: fixed;
+    z-index: 10;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: calc(min(430px, 100vw) - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 32px;
+    background: rgba(255, 255, 255, 0.62);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+  .dock button {
+    min-height: 52px;
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #ffffff;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s ease, opacity 0.2s ease;
+  }
+  .dock button.scam { background: var(--dark); }
+  .dock button.real { background: var(--blue); }
+  .dock button:active { transform: scale(0.97); }
+  .dock button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .dock button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #0a4fa8; outline-offset: 2px; }
+  .enter { animation: rise 0.28s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) {
+    .spin { animation: none; border-color: var(--blue); }
+    .enter { animation: none; }
+    .dock button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Messages</h1>
+    <p class="subtitle">Ah Ma's phone, protected by KenaCheck</p>
+    <p class="note">Demo inbox. The check is real. On a real phone this screening would run as an SMS filter or at the telco, because iOS does not let apps read iMessage or WhatsApp.</p>
+  </header>
+  <main id="list" aria-live="polite">
+    <p class="day">Today</p>
+  </main>
+  <div class="dock" role="group" aria-label="Simulate an incoming message">
+    <button type="button" class="scam" data-key="singpost">Incoming: fake SingPost</button>
+    <button type="button" class="real" data-key="cpf">Incoming: real CPF</button>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  var list = document.getElementById("list");
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".dock button"));
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  var MESSAGES = {
+    singpost: {
+      sender: "SingPost",
+      text: "SingPost: Your parcel is on hold. Pay $1.99 redelivery fee urgently within 24 hours and enter your OTP to confirm: https://singpost-redelivery-sg.xyz/pay"
+    },
+    cpf: {
+      sender: "CPF Board",
+      text: "Reminder: check your CPF statement at https://www.cpf.gov.sg, no action needed."
+    }
+  };
+
+  var STEPS = [
+    "Opening the link in a Daytona sandbox",
+    "Verdict from Qwen Cloud",
+    "Second opinion on Nosana GPU",
+    "Alerting the family on Alook"
+  ];
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function nowTime() {
+    try {
+      return new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    } catch (e) {
+      return "Now";
+    }
+  }
+
+  function reveal(node) {
+    if (!reduceMotion) node.classList.add("enter");
+    try {
+      node.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "end" });
+    } catch (e) {
+      node.scrollIntoView(false);
+    }
+  }
+
+  function setBusy(busy) {
+    buttons.forEach(function (b) { b.disabled = busy; });
+  }
+
+  function safeHttpUrl(raw) {
+    try {
+      var u = new URL(raw);
+      if (u.protocol === "http:" || u.protocol === "https:") return u.href;
+    } catch (e) { /* not a URL */ }
+    return null;
+  }
+
+  // Builds bubble content. URLs become real links only when linkify is true.
+  function bubbleContent(text, linkify) {
+    var frag = document.createDocumentFragment();
+    var re = /https?:\/\/[^\s]+/g;
+    var last = 0;
+    var m;
+    while ((m = re.exec(text)) !== null) {
+      var url = m[0].replace(/[.,;:!?)\]]+$/, "");
+      var start = m.index;
+      var end = start + url.length;
+      if (start > last) frag.appendChild(document.createTextNode(text.slice(last, start)));
+      var href = linkify ? safeHttpUrl(url) : null;
+      if (href) {
+        var a = el("a", null, url);
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        frag.appendChild(a);
+      } else {
+        frag.appendChild(document.createTextNode(url));
+      }
+      last = end;
+      re.lastIndex = end;
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    return frag;
+  }
+
+  function messageRow(sender, time, text, linkify) {
+    var row = el("article", "row");
+    var head = el("div", "row-head");
+    head.appendChild(el("span", "sender", sender));
+    head.appendChild(el("span", "time", time));
+    row.appendChild(head);
+    var bubble = el("div", "bubble");
+    bubble.appendChild(bubbleContent(text, !!linkify));
+    row.appendChild(bubble);
+    return row;
+  }
+
+  function heldCard(sender) {
+    var card = el("section", "card held");
+    card.setAttribute("role", "status");
+    var lead = el("div", "lead");
+    lead.appendChild(el("span", "icon", "\uD83D\uDEE1\uFE0F"));
+    var copy = el("div");
+    copy.appendChild(el("h2", null, "KenaCheck is holding 1 new message from " + sender));
+    copy.appendChild(el("p", null, "It has a link, so we are checking it before Ah Ma sees it."));
+    lead.appendChild(copy);
+    card.appendChild(lead);
+    var ul = el("ul", "steps");
+    STEPS.forEach(function (s) {
+      var li = el("li");
+      var sp = el("span", "spin");
+      sp.setAttribute("aria-hidden", "true");
+      li.appendChild(sp);
+      li.appendChild(el("span", null, s));
+      ul.appendChild(li);
+    });
+    card.appendChild(ul);
+    return card;
+  }
+
+  function normRisk(r) {
+    return r === "HIGH" || r === "MEDIUM" || r === "LOW" ? r : "MEDIUM";
+  }
+
+  function scoreText(s) {
+    var n = Number(s);
+    if (!isFinite(n)) return "?/100";
+    n = Math.max(0, Math.min(100, Math.round(n)));
+    return n + "/100";
+  }
+
+  function honestLines(d) {
+    var ran = (d && typeof d.ran === "object" && d.ran) || {};
+    var parts = [
+      ["Daytona", ran.daytona],
+      ["Qwen Cloud", ran.qwen],
+      ["Nosana", ran.nosana],
+      ["Alook", ran.alook]
+    ].map(function (p) {
+      return p[1] ? "\u2713 " + p[0] + " ran" : "- " + p[0] + " did not run";
+    });
+    var wrap = el("div", "honest");
+    wrap.appendChild(el("p", null, parts.join("  \u00B7  ")));
+    var detail = d && d.alook && d.alook.detail ? String(d.alook.detail) : "no detail given";
+    wrap.appendChild(el("p", null, ran.alook ? "Family alerted on Alook" : "Family alert not sent: " + detail));
+    var source = d && d.verdict && typeof d.verdict.source === "string" ? d.verdict.source : "";
+    if (source.indexOf("Rule-based fallback") === 0) {
+      wrap.appendChild(el("p", null, "Verdict came from the rule-based fallback, not an AI model."));
+    }
+    return wrap;
+  }
+
+  function deliveredResult(msg, d, time, risk) {
+    var v = d.verdict || {};
+    var box = el("div");
+    var row = messageRow(msg.sender, time, msg.text, risk === "LOW");
+    var tag = risk === "LOW"
+      ? el("span", "tag safe", "Checked by KenaCheck: safe to open (" + scoreText(v.score) + ")")
+      : el("span", "tag warn", "Delivered with a warning: be careful (" + scoreText(v.score) + ")");
+    row.appendChild(tag);
+    row.appendChild(honestLines(d));
+    box.appendChild(row);
+    return box;
+  }
+
+  function blockedResult(msg, d) {
+    var v = d.verdict || {};
+    var card = el("section", "card blocked");
+    var lead = el("div", "lead");
+    lead.appendChild(el("span", "icon", "\uD83D\uDEAB"));
+    var copy = el("div");
+    copy.appendChild(el("h2", null, "Blocked a scam message"));
+    copy.appendChild(el("p", null, "From: " + msg.sender));
+    lead.appendChild(copy);
+    card.appendChild(lead);
+    card.appendChild(el("p", null, "KenaCheck kept this message away from Ah Ma. The link was never opened on this phone."));
+    var sc = el("p");
+    sc.appendChild(document.createTextNode("Risk score: "));
+    sc.appendChild(el("span", "score", scoreText(v.score)));
+    card.appendChild(sc);
+    var reasons = Array.isArray(v.reasons) ? v.reasons.slice(0, 3) : [];
+    if (reasons.length) {
+      var ul = el("ul", "reasons");
+      reasons.forEach(function (r) { ul.appendChild(el("li", null, r)); });
+      card.appendChild(ul);
+    }
+    var instead = el("div", "instead");
+    instead.appendChild(el("h3", null, "What Ah Ma sees instead"));
+    if (v.tellAhMaEn) instead.appendChild(el("p", null, v.tellAhMaEn));
+    if (v.tellAhMaZh) {
+      var zh = el("p", null, v.tellAhMaZh);
+      zh.lang = "zh";
+      instead.appendChild(zh);
+    }
+    if (!v.tellAhMaEn && !v.tellAhMaZh) instead.appendChild(el("p", null, "A scam message was blocked. Do not worry, nothing was opened."));
+    card.appendChild(instead);
+    var det = el("details");
+    det.appendChild(el("summary", null, "Show the blocked message (family only)"));
+    det.appendChild(el("div", "plain", msg.text));
+    card.appendChild(det);
+    card.appendChild(honestLines(d));
+    return card;
+  }
+
+  function errorCard(reason) {
+    var card = el("section", "card neutral");
+    card.setAttribute("role", "status");
+    var clean = String(reason || "unknown error").replace(/[.\s]+$/, "");
+    card.appendChild(el("p", null, "Could not check this message: " + clean + ". It stays held."));
+    return card;
+  }
+
+  async function incoming(key) {
+    var msg = MESSAGES[key];
+    if (!msg) return;
+    setBusy(true);
+    var time = nowTime();
+    var held = heldCard(msg.sender);
+    list.appendChild(held);
+    reveal(held);
+    var timer = null;
+    try {
+      var opts = {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message: msg.text })
+      };
+      if (typeof AbortController === "function") {
+        var ctrl = new AbortController();
+        opts.signal = ctrl.signal;
+        timer = setTimeout(function () { ctrl.abort(); }, 90000);
+      }
+      var res;
+      try {
+        res = await fetch("/check", opts);
+      } catch (e) {
+        throw new Error(e && e.name === "AbortError" ? "the check took too long" : "network problem");
+      }
+      var raw = await res.text();
+      var d;
+      try {
+        d = JSON.parse(raw);
+      } catch (e) {
+        throw new Error("the server reply was not readable (HTTP " + res.status + ")");
+      }
+      if (!d || typeof d !== "object") throw new Error("empty reply from the server");
+      if (d.error) throw new Error(String(d.error));
+      if (!d.verdict || typeof d.verdict !== "object") throw new Error("no verdict in the reply");
+      var risk = normRisk(d.verdict.risk);
+      var node = risk === "HIGH" ? blockedResult(msg, d) : deliveredResult(msg, d, time, risk);
+      held.replaceWith(node);
+      reveal(node);
+    } catch (err) {
+      var c = errorCard(err && err.message ? err.message : "unknown error");
+      held.replaceWith(c);
+      reveal(c);
+    } finally {
+      if (timer) clearTimeout(timer);
+      setBusy(false);
+    }
+  }
+
+  // Existing harmless messages, already delivered.
+  list.appendChild(messageRow("Mei Ling", "9:41 AM", "Ma, dinner at 7 tonight ok?", false));
+  list.appendChild(messageRow("Dr Tan Clinic", "10:02 AM", "Your appointment is confirmed for Monday 10am.", false));
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.disabled) return;
+      incoming(b.getAttribute("data-key"));
+    });
+  });
+})();
+</script>
+</body>
+</html>
