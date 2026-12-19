@@ -17,7 +17,15 @@ export async function sendToAlook({ message, url, verdict, secondOpinion }) {
   ].filter(Boolean).join("\n");
   const headers = { "content-type": "application/json" };
   if (process.env.ALOOK_WEBHOOK_SECRET) headers["x-webhook-secret"] = process.env.ALOOK_WEBHOOK_SECRET;
-  const r = await fetch(trigger, { method: "POST", headers, body: JSON.stringify({ text, message: text, content: text }), signal: AbortSignal.timeout(10000) });
+  const payload = {
+    source: "KenaCheck", event: "scam_link_verdict",
+    risk: verdict.risk, score: verdict.score, url,
+    reasons: verdict.reasons ?? [],
+    secondOpinion: secondOpinion ? { by: secondOpinion.source, risk: secondOpinion.risk, reason: secondOpinion.reason } : null,
+    tellAhMaEn: verdict.tellAhMaEn ?? "", tellAhMaZh: verdict.tellAhMaZh ?? "",
+    text,
+  };
+  const r = await fetch(trigger, { method: "POST", headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(10000) });
   if (r.ok) return { sent: true, detail: `Alook trigger responded ${r.status}` };
   let body = "";
   try { body = (await r.text()).slice(0, 120); } catch (e) { body = `(could not read body: ${e.message})`; }
