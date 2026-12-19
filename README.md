@@ -2,13 +2,15 @@
 
 **Don't click it. Detonate it.**
 
+**1st place at Daytona HackSprint Singapore** (19 Dec 2026). Built and demoed
+the same afternoon by a team of two: Evan Yap and Jiawei.
+
+<p><img src="docs/first-place.jpg" width="420" alt="Evan Yap and Jiawei standing under a screen that reads 1st place, JEWY, KenaCheck."></p>
+
 A scam link checker for Singapore families. Ah Ma forwards a suspicious
 SingPost, DBS or OCBC message. Instead of anyone clicking the link, KenaCheck
 opens it inside a disposable sandbox, reads what the page asks for, and tells
-the family in plain English and Chinese whether it is safe.
-
-Built by Evan Yap in a team of two at Daytona HackSprint Singapore
-(19 Dec 2026).
+the family in plain English and Chinese whether it looks like a scam.
 
 ## How it works
 
@@ -55,6 +57,14 @@ Two demo messages are built into the page: a fake SingPost redelivery text
 - `/demo` serves a clearly labelled simulation page with a disabled form that
   collects nothing.
 
+## Tests
+
+`npm test` runs 18 tests with Node's built-in test runner, and all 18 pass.
+They need no API keys and reach no real host: model calls are stubbed, the
+sandbox script runs against a reserved `.invalid` domain, and the tests check
+that a missing key never leads to a request. CI runs them on every push and
+pull request.
+
 ## Layout
 
 | Path | Purpose |
@@ -67,6 +77,15 @@ Two demo messages are built into the page: a fake SingPost redelivery text
 | `src/alook.mjs` | Posts the verdict to the Alook room |
 | `public/index.html` | The page |
 | `test/` | `node --test` suites |
+
+## The event
+
+Daytona HackSprint Singapore was held at NUS University Hall on 19 Dec 2026.
+Judging covered completeness, innovation, real-life problem solving and use
+of the sponsored products; KenaCheck uses all four (Daytona, Qwen Cloud,
+Nosana and Alook) in its pipeline.
+
+<p><img src="docs/group-photo.jpg" width="860" alt="Group photo of the event's participants under a screen showing the Daytona, AI Builders, Alook, Nosana and Qwen Cloud logos."></p>
 
 ## License
 
