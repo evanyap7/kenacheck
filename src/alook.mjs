@@ -1,8 +1,8 @@
 // Alook family safety room: POST the verdict to a Custom app Trigger,
 // which wakes your bot in the shared Alook channel.
 // Setup: Alook > My Bots > (your bot) > Triggers > Custom app > copy Trigger link.
-// The public docs do not state which JSON field the trigger reads, so the same
-// string is sent as `text`, `message` and `content`.
+// The trigger accepts any JSON body and hands it to the bot as data, so we send
+// the verdict as structured fields plus a ready-to-post `text` summary.
 export async function sendToAlook({ message, url, verdict, secondOpinion }) {
   const trigger = process.env.ALOOK_TRIGGER_URL;
   if (!trigger) return { sent: false, detail: "ALOOK_TRIGGER_URL not set" };
