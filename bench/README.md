@@ -1,6 +1,6 @@
 # Benchmark harness
 
-Compares this product with ScamShield and Google Safe Browsing (both checked by hand).
+Compares this product with ScamShield (checked by hand) and Google Safe Browsing (looked up by `gsb.mjs`).
 
 ## Run
 
@@ -10,6 +10,15 @@ node bench/run.mjs --cases bench/data/cases.csv --out bench/data/results.jsonl -
 node bench/score.mjs --cases bench/data/cases.csv --results bench/data/results.jsonl --label run1 \
   [--comparators bench/data/comparators.csv] [--thresholds bench/thresholds.json] [--json]
 ```
+
+Safe Browsing rows are filled in by a lookup, which needs `GOOGLE_SAFE_BROWSING_API_KEY` in `.env`:
+
+```
+node bench/gsb.mjs --cases bench/data/cases.csv --out bench/data/comparators.csv [--only id,id] [--force]
+```
+
+It sends each case url to Google as text and never opens it. Rows of other systems are kept.
+Google allows this API for non-commercial use only. Not yet run against the real service.
 
 A case already recorded for a label is skipped, including one that ended in an error.
 Retry it with `--only <id> --force`. The last line per case wins.
