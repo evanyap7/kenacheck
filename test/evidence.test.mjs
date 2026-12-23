@@ -27,6 +27,7 @@ const cases = {
     { title: "", text: "Access denied. You do not have permission to view this resource." },
   ],
   not_a_page: [{ title: "", text: "PK\u0003\u0004\u0000\u0000 AndroidManifest.xml classes.dex resources.arsc" }],
+  download: [{ title: "", text: "", visibleInputs: 0, downloadAttempted: true }, { title: "", text: "", downloadAttempted: true, downloadName: "x.apk" }],
   empty: [
     { title: "", text: "" }, { title: "", text: " . . . " }, { title: "", text: "Loading..." },
     { title: "SingPost Parcel Redelivery Service", text: "SingPost Parcel Redelivery Service" },

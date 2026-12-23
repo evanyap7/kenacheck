@@ -88,6 +88,48 @@ test("second opinion raising a readable LOW replaces the reassuring advice", asy
   }
 });
 
+const apk = { ...good, finalUrl: "https://kenacheck-test.invalid/dl/SG-Parcel.apk", title: "", text: "", visibleInputs: 0,
+  downloadAttempted: true, downloadName: "SG-Parcel.apk" };
+const installerReasons = (r) => r.verdict.reasons.filter((x) => /app installer/.test(x));
+
+test("a link that pushes an app installer is HIGH, whatever the models say", async () => {
+  const warned = { tellAhMaEn: "Do not install this.", tellAhMaZh: "不要安装。" };
+  for (const [q, n, advice] of [[qwen("LOW"), none], [qwen("LOW"), nosana("LOW")], [none, none],
+    [qwen("MEDIUM", warned), none, /^Do not install/], [qwen("HIGH", warned), none, /^Do not install/]]) {
+    const { r } = await run(MSG, apk, q, n);
+    assert.equal(r.verdict.risk, "HIGH");
+    assert.ok(r.verdict.score >= 50);
+    assert.match(r.verdict.reasons[0], /app installer \(SG-Parcel\.apk\)/);
+    assert.equal(installerReasons(r).length, 1);
+    // reassuring advice is replaced; a model that already warned keeps its own words
+    assert.match(r.verdict.tellAhMaEn, advice ?? /^Don't click/);
+    assert.deepEqual([r.evidenceStatus.code, r.evidenceStatus.ok], ["download", false]);
+    assert.equal(unread(r).length, 1);
+  }
+});
+
+test("the installer is named from the link when the backend gives no name, and never carries markup", async () => {
+  const noName = (await run(MSG, { ...apk, downloadName: undefined })).r;
+  assert.match(noName.verdict.reasons[0], /app installer \(SG-Parcel\.apk\)/);
+  const hostile = (await run(MSG, { ...apk, downloadName: '<img src=x onerror="alert(1)">.apk' })).r;
+  assert.equal(hostile.verdict.risk, "HIGH");
+  assert.doesNotMatch(hostile.verdict.reasons.join(" "), /[<>"=]/);
+  // a plain fetch that got the file itself: binary body and an installer address
+  const raw = (await run(MSG, { ...good, finalUrl: "https://kenacheck-test.invalid/app.APK?x=1", title: "", text: "PK\u0003\u0004\u0000 AndroidManifest.xml classes.dex" }, qwen("LOW"))).r;
+  assert.equal(raw.verdict.risk, "HIGH");
+  assert.equal(raw.evidenceStatus.code, "not_a_page");
+});
+
+test("other downloads, and pages that only mention an installer, are not scored as one", async () => {
+  const pdf = (await run(MSG, { ...apk, finalUrl: "https://kenacheck-test.invalid/notice.pdf", downloadName: "notice.pdf" }, qwen("LOW"))).r;
+  assert.equal(pdf.verdict.risk, "UNVERIFIED");
+  assert.equal(pdf.evidenceStatus.code, "download");
+  assert.equal(installerReasons(pdf).length, 0);
+  const page = (await run(MSG, { ...good, finalUrl: "https://kenacheck-test.invalid/get/app.apk" }, qwen("LOW"))).r;
+  assert.equal(page.verdict.risk, "LOW");
+  assert.equal(installerReasons(page).length, 0);
+});
+
 test("models are told when the page was not read", async () => {
   const seen = [];
   const spy = async (a) => { seen.push(a.evidenceStatus); return null; };

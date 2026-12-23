@@ -63,6 +63,22 @@ export function analyzeMessage(message, url) {
   return { host, score: Math.min(100, score), flags };
 }
 
+const INSTALLER = /\.(apk|xapk|apks|apkm|ipa|mobileconfig|exe|msi|dmg|pkg)$/i;
+
+// Did the link hand over an app installer in place of a page? Returns its name or null.
+// The name comes from the site, so only plain characters are kept.
+function pushedInstaller(page) {
+  const binary = String(page?.text ?? "").includes("\0"); // a plain fetch got the file itself
+  if (!page?.downloadAttempted && !binary) return null;
+  let last = "";
+  try { last = decodeURIComponent(new URL(page.finalUrl).pathname.split("/").pop()); } catch { /* no usable address */ }
+  for (const raw of [page.downloadName, last]) {
+    const name = String(raw ?? "").replace(/[^\w.\- ]/g, "").trim().slice(-60);
+    if (INSTALLER.test(name)) return name;
+  }
+  return null;
+}
+
 export function analyzePage(page) {
   // page = evidence from detonation: {finalUrl, title, text, inputs[], forms}
   const flags = [];
@@ -75,7 +91,12 @@ export function analyzePage(page) {
   if (/card|credit|debit|cvv|expiry/.test(inputs + " " + text)) add(30, "Page asks for card details");
   if (/nric|fin|ic number/.test(inputs + " " + text)) add(20, "Page asks for NRIC / FIN");
   if (/bank|paynow|transfer/.test(text) && /pay|fee|\$/.test(text)) add(15, "Page pushes you towards a payment");
-  return { score: Math.min(100, score), flags };
+  // check.mjs holds any verdict at HIGH when this is set: no model may talk it down.
+  const file = pushedInstaller(page);
+  const installer = file === null ? null
+    : `The link tried to put an app installer (${file}) on your phone, real organisations send you to the official app store instead`;
+  if (installer) add(75, installer);
+  return { score: Math.min(100, score), flags, installer };
 }
 
 // Advice for any MEDIUM or HIGH verdict. Also used when a second opinion raises a LOW,
@@ -111,6 +132,7 @@ const EVIDENCE = {
   not_a_page: "The link gave us a file, not a web page we can read.",
   challenge: "The site showed a holding page or robot check instead of its real content.",
   error_page: "The site showed an error message instead of its real content.",
+  download: "The link tried to download a file instead of showing a page.",
   empty: "The page came back blank.",
 };
 // Titles that only bot walls use, whatever the page length.
@@ -148,7 +170,7 @@ export function evidenceStatus(detonation) {
     if (short && !hasForm && ERROR_TEXT.test(all)) return is("error_page");
   }
   const body = title ? text.replace(title, "") : text; // sandbox text repeats the <title>
-  if (!hasForm && (body.match(/[\p{L}\p{N}]/gu) ?? []).length < MIN_LETTERS) return is("empty");
+  if (!hasForm && (body.match(/[\p{L}\p{N}]/gu) ?? []).length < MIN_LETTERS) return is(page.downloadAttempted ? "download" : "empty");
   return is("ok");
 }
 

@@ -55,6 +55,13 @@ export async function check(message, opts = {}) {
         reasons: [...(verdict.reasons ?? []), `Nosana second opinion raised this: ${secondOpinion.reason}`] };
     }
   } catch (e) { detonation.nosanaError = detonation.nosanaError ?? `consensus skipped: ${e.message}`; }
+  // A link that pushes an app installer is HIGH whatever a model says. Rules may raise, never lower.
+  if (page.installer) {
+    const reasons = [page.installer, ...(verdict.reasons ?? []).filter((r) => r !== page.installer)];
+    // A model that already warned keeps its own advice; reassuring or unread advice is replaced.
+    verdict = { ...verdict, ...(rank(verdict.risk) < 1 && WARN_ADVICE), risk: "HIGH",
+      score: Math.max(Number(verdict.score) || 0, 75), reasons };
+  }
   // Evidence gate: absence of evidence can never produce LOW. No model output can override this.
   if (!status.ok) {
     const unread = `We could not read the page itself. ${status.reason}`;
