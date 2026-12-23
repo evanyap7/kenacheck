@@ -6,12 +6,14 @@
 export async function sendToAlook({ message, url, verdict, secondOpinion }) {
   const trigger = process.env.ALOOK_TRIGGER_URL;
   if (!trigger) return { sent: false, detail: "ALOOK_TRIGGER_URL not set" };
+  // UNVERIFIED: no score and no "LOW" second opinion in the post, both would read as reassurance.
+  const unverified = verdict.risk === "UNVERIFIED";
   const icon = verdict.risk === "HIGH" ? "🔴" : verdict.risk === "MEDIUM" ? "🟠" : "🟢";
   const text = [
-    `🛡️ KenaCheck verdict: ${icon} ${verdict.risk} RISK (${verdict.score}/100)`,
+    unverified ? "🛡️ KenaCheck verdict: ⚪ Could not check this link" : `🛡️ KenaCheck verdict: ${icon} ${verdict.risk} RISK (${verdict.score}/100)`,
     `Link: ${url}`,
     `Why: ${(verdict.reasons ?? []).join("; ")}`,
-    secondOpinion ? `Second opinion (${secondOpinion.source}): ${secondOpinion.risk}: ${secondOpinion.reason}` : null,
+    secondOpinion && !unverified ? `Second opinion (${secondOpinion.source}): ${secondOpinion.risk}: ${secondOpinion.reason}` : null,
     `Tell Ah Ma: ${verdict.tellAhMaEn ?? ""} ${verdict.tellAhMaZh ?? ""}`,
     `Original message: ${message}`,
   ].filter(Boolean).join("\n");

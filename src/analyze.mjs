@@ -78,17 +78,81 @@ export function analyzePage(page) {
   return { score: Math.min(100, score), flags };
 }
 
+// Advice for any MEDIUM or HIGH verdict. Also used when a second opinion raises a LOW,
+// so reassuring LOW advice never sits beside a raised risk.
+export const WARN_ADVICE = {
+  tellAhMaEn: "Don't click this link, it looks like a scam. Don't enter your OTP, password or card details. If you're unsure, call the official hotline yourself.",
+  tellAhMaZh: "不要点这个链接，看起来是诈骗。不要输入验证码、密码或银行卡资料。不确定的话，自己打官方热线确认。",
+};
+
 export function ruleVerdict(messageScore, pageScore, flags) {
   const score = Math.min(100, Math.round(messageScore * 0.6 + pageScore * 0.7));
   const risk = score >= 50 ? "HIGH" : score >= 25 ? "MEDIUM" : "LOW";
   return {
     risk, score,
     reasons: flags.slice(0, 4),
-    tellAhMaEn: risk === "LOW"
-      ? "This link looks okay, but still check the sender before entering any details."
-      : "Don't click this link, it looks like a scam. Don't enter your OTP, password or card details. If you're unsure, call the official hotline yourself.",
-    tellAhMaZh: risk === "LOW"
-      ? "这个链接看起来没问题，但输入任何资料前还是要确认发送者。"
-      : "不要点这个链接，看起来是诈骗。不要输入验证码、密码或银行卡资料。不确定的话，自己打官方热线确认。",
+    ...(risk === "LOW" ? {
+      tellAhMaEn: "No red flags found on this link, but still check the sender before entering any details.",
+      tellAhMaZh: "这个链接没有发现危险信号，但输入任何资料前还是要确认发送者。",
+    } : WARN_ADVICE),
   };
 }
+
+// Was a real page fetched and read? Absence of evidence must never look like good news,
+// so anything doubtful is "not ok" (check.mjs then refuses to report LOW).
+const EVIDENCE = {
+  ok: "The page was opened and read.",
+  not_fetched: "The link was not opened, so there is no page to look at.",
+  network_restricted: "Our checking machine was blocked from reaching the web.",
+  wrong_vantage: "The page was opened from the wrong country, so it may not be what you would see.",
+  unreachable: "The page did not load, the site may be down or gone.",
+  incomplete: "The link kept redirecting and never reached a final page.",
+  http_error: "The site answered with an error instead of a page.",
+  not_a_page: "The link gave us a file, not a web page we can read.",
+  challenge: "The site showed a holding page or robot check instead of its real content.",
+  error_page: "The site showed an error message instead of its real content.",
+  empty: "The page came back blank.",
+};
+// Titles that only bot walls use, whatever the page length.
+const WALL_TITLE = /^\s*(just a moment|attention required!?\s*\|\s*cloudflare|ddos-guard|checking your browser|security check(point)?\s*$|(are you|verify (that )?you are|verify you're) (a )?(human|robot))/i;
+const WALL_TEXT = /captcha|checking (if the site connection is secure|your browser)|(verify|confirm|prove)( that)? you(('|\u2019)re| are) (a )?(human|not a robot)|are you a (robot|human)|unusual traffic|人机验证|安全验证|真人验证/i;
+const SHELL_TEXT = /(enable|requires?|turn on) javascript|javascript (is|must be) (required|disabled|enabled)|redirecting|being redirected/i;
+const ERROR_TEXT = /\b(404|page) not found\b|\b403 forbidden\b|\baccess denied\b|\b(500 )?internal server error\b|\b502 bad gateway\b|\b503 service|\bservice (temporarily )?unavailable\b/i;
+// A form asking for these is real content even when a robot check sits beside it.
+const REAL_INPUT = /pass|pin\b|otp|card|cvv|nric|e-?mail|phone|mobile|user/i;
+const SHORT_PAGE = 300; // characters of visible text: walls and error pages are brief, real pages that mention these words are not
+const MIN_LETTERS = 20; // letters and digits left once the title is removed: below this ("Loading...") nothing was read
+
+export function evidenceStatus(detonation) {
+  const is = (code) => ({ ok: code === "ok", code, reason: EVIDENCE[code] });
+  const page = detonation?.page;
+  if (!page || typeof page !== "object") return is("not_fetched");
+  if (page.networkRestricted) return is("network_restricted");
+  // Scam pages show different content by country. With no reported country there is nothing to compare.
+  const need = (process.env.REQUIRED_VANTAGE ?? "").trim().toUpperCase(), from = String(page.vantage?.country ?? "").trim().toUpperCase();
+  if (need && from && from !== need) return is("wrong_vantage");
+  if (page.unreachable) return is("unreachable");
+  const http = Number(page.status);
+  if (http >= 300 && http < 400) return is("incomplete"); // the last answer was still a redirect
+  if (!(http >= 200 && http < 300)) return is("http_error"); // includes 0 and a missing status
+  const squash = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
+  const title = squash(page.title), text = squash(page.text);
+  const inputs = [page.inputs ?? []].flat().join(" ");
+  // Backends that count visible inputs settle it: a form of hidden fields shows nothing to a reader.
+  const hasForm = Number.isFinite(page.visibleInputs) ? page.visibleInputs > 0 : Boolean(inputs) || Number(page.forms) > 0;
+  if (text.includes("\0")) return is("not_a_page"); // binary, such as an APK or PDF
+  if (!REAL_INPUT.test(inputs)) {
+    const short = text.length < SHORT_PAGE, all = `${title} ${text}`;
+    if (WALL_TITLE.test(title) || (short && WALL_TEXT.test(all))) return is("challenge");
+    if (short && !hasForm && SHELL_TEXT.test(all)) return is("challenge");
+    if (short && !hasForm && ERROR_TEXT.test(all)) return is("error_page");
+  }
+  const body = title ? text.replace(title, "") : text; // sandbox text repeats the <title>
+  if (!hasForm && (body.match(/[\p{L}\p{N}]/gu) ?? []).length < MIN_LETTERS) return is("empty");
+  return is("ok");
+}
+
+export const UNVERIFIED_ADVICE = {
+  tellAhMaEn: "We could not open this link to check it, so we cannot tell you it is okay. Do not click it, contact the organisation through its official app or hotline instead.",
+  tellAhMaZh: "我们打不开这个链接，没办法检查，所以不能说它没有问题。请不要点，改用官方应用程序或官方热线联系该机构。",
+};

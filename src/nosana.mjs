@@ -58,7 +58,7 @@ export function normalizeNosana(v, model) {
   };
 }
 
-export async function nosanaVerdict({ message, url, evidence, heuristicFlags }) {
+export async function nosanaVerdict({ message, url, evidence, evidenceStatus, heuristicFlags }) {
   const key = process.env.NOSANA_API_KEY;
   if (!key) return null;
   const base = (process.env.NOSANA_BASE_URL || NOSANA_DEFAULT_BASE).replace(/\/+$/, "");
@@ -69,8 +69,8 @@ export async function nosanaVerdict({ message, url, evidence, heuristicFlags }) 
     body: JSON.stringify({
       model,
       messages: [
-        { role: "system", content: `You are an independent second-opinion scam checker for Singapore. Given a forwarded message, its link, sandbox detonation evidence and heuristic flags, reply ONLY JSON: {"risk":"HIGH"|"MEDIUM"|"LOW","score":0-100,"reason":"one short sentence"}. Asking for OTP/password/card/NRIC on a non-official domain is HIGH.` },
-        { role: "user", content: JSON.stringify({ message, url, evidence, heuristicFlags }) },
+        { role: "system", content: `You are an independent second-opinion scam checker for Singapore. Given a forwarded message, its link, sandbox detonation evidence and heuristic flags, reply ONLY JSON: {"risk":"HIGH"|"MEDIUM"|"LOW","score":0-100,"reason":"one short sentence"}. Asking for OTP/password/card/NRIC on a non-official domain is HIGH. Never call a link or site "safe": for LOW, say no red flags were found. If evidenceStatus.ok is false the page was not read: say so, and never treat that as a good sign.` },
+        { role: "user", content: JSON.stringify({ message, url, evidence, evidenceStatus, heuristicFlags }) },
       ],
     }),
     signal: AbortSignal.timeout(25000),

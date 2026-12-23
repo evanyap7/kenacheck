@@ -6,7 +6,7 @@ import { extractJson, messageText, normRisk, normScore } from "./json.mjs";
 export const QWEN_DEFAULT_BASE = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
 export const QWEN_DEFAULT_MODEL = "qwen-flash";
 
-const SYSTEM = `You are KenaCheck, a Singapore scam-link checker for elderly users. Given a forwarded message, its link, evidence gathered by safely detonating the link in a sandbox, and heuristic flags, return ONLY JSON: {"risk":"HIGH"|"MEDIUM"|"LOW","score":0-100,"reasons":[up to 4 short plain-English reasons an elderly person would understand],"tellAhMaEn":"one short warning message to forward to a parent","tellAhMaZh":"same warning in Simplified Chinese"}. Be decisive. Asking for OTP/password/card/NRIC on a non-official domain is HIGH.`;
+const SYSTEM = `You are KenaCheck, a Singapore scam-link checker for elderly users. Given a forwarded message, its link, evidence gathered by safely detonating the link in a sandbox, and heuristic flags, return ONLY JSON: {"risk":"HIGH"|"MEDIUM"|"LOW","score":0-100,"reasons":[up to 4 short plain-English reasons an elderly person would understand],"tellAhMaEn":"one short warning message to forward to a parent","tellAhMaZh":"same warning in Simplified Chinese"}. Be decisive. Asking for OTP/password/card/NRIC on a non-official domain is HIGH. Never say a link or site is "safe" (or 安全 in Chinese): for LOW risk, say no red flags were found and that the sender should still be checked. If evidenceStatus.ok is false the page was not read: say so, and never treat that as a good sign.`;
 
 export function normalizeQwen(v, model) {
   const o = v && typeof v === "object" ? v : {};
@@ -26,14 +26,14 @@ export function normalizeQwen(v, model) {
   };
 }
 
-export async function qwenVerdict({ message, url, evidence, heuristicFlags }) {
+export async function qwenVerdict({ message, url, evidence, evidenceStatus, heuristicFlags }) {
   const key = process.env.DASHSCOPE_API_KEY || process.env.QWEN_API_KEY;
   if (!key) return null;
   const base = (process.env.QWEN_BASE_URL || QWEN_DEFAULT_BASE).replace(/\/+$/, "");
   const model = process.env.QWEN_MODEL || QWEN_DEFAULT_MODEL;
   const messages = [
     { role: "system", content: SYSTEM },
-    { role: "user", content: JSON.stringify({ message, url, evidence, heuristicFlags }) },
+    { role: "user", content: JSON.stringify({ message, url, evidence, evidenceStatus, heuristicFlags }) },
   ];
 
   const call = (withFormat) =>

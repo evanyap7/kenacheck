@@ -1,69 +1,9 @@
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
-import { extractUrls, analyzeMessage, analyzePage, ruleVerdict } from "./analyze.mjs";
-import { detonate } from "./detonate.mjs";
-import { qwenVerdict } from "./qwen.mjs";
-import { nosanaVerdict } from "./nosana.mjs";
-import { sendToAlook } from "./alook.mjs";
+import { loadEnv } from "./env.mjs";
+import { check } from "./check.mjs";
 
-// tiny .env loader (no dependency): CRLF safe, strips one pair of quotes, skips # comments,
-// never overrides a value already set in process.env.
-if (existsSync(".env")) for (const raw of readFileSync(".env", "utf8").split(/\r?\n/)) {
-  const line = raw.trim(); if (!line || line.startsWith("#")) continue;
-  const m = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/); if (!m) continue;
-  const v = m[2].replace(/^(["'])(.*)\1$/, "$2");
-  if (!process.env[m[1]]) process.env[m[1]] = v;
-}
-
-export async function check(message) {
-  const urls = extractUrls(message);
-  if (!urls.length) return { error: "No link found in that message. Paste the full message including the link." };
-  const url = urls[0];
-  const msg = analyzeMessage(message, url);
-  let detonation;
-  try { detonation = await detonate(url); }
-  catch (e) { detonation = { where: `Detonation failed: ${e.message}`, page: null }; }
-  const page = detonation.page ? analyzePage(detonation.page) : { score: 0, flags: [] };
-  const flags = [...msg.flags, ...page.flags];
-  // Qwen Cloud (primary) + Nosana GPU (independent second opinion), in parallel.
-  const [q, n] = await Promise.allSettled([
-    qwenVerdict({ message, url, evidence: detonation.page, heuristicFlags: flags }),
-    nosanaVerdict({ message, url, evidence: detonation.page, heuristicFlags: flags }),
-  ]);
-  let verdict = q.status === "fulfilled" ? q.value : null;
-  if (q.status === "rejected") detonation.qwenError = String(q.reason?.message ?? q.reason);
-  const secondOpinion = n.status === "fulfilled" ? n.value : null;
-  if (n.status === "rejected") detonation.nosanaError = String(n.reason?.message ?? n.reason);
-  if (!verdict) {
-    const hasKey = Boolean(process.env.DASHSCOPE_API_KEY ?? process.env.QWEN_API_KEY);
-    verdict = { ...ruleVerdict(msg.score, page.score, flags), source: hasKey
-      ? "Rule-based fallback (Qwen Cloud call failed, not a Qwen verdict)"
-      : "Rule-based fallback (no DASHSCOPE_API_KEY, not a Qwen call)" };
-  }
-  // Safety consensus: never let a second opinion talk us DOWN from a higher risk.
-  // Unknown risk values rank as -1 so they can never raise the verdict.
-  const rank = (r) => ({ LOW: 0, MEDIUM: 1, HIGH: 2 })[String(r ?? "").toUpperCase()] ?? -1;
-  try {
-    if (secondOpinion && rank(secondOpinion.risk) > rank(verdict.risk)) {
-      const s = Number(secondOpinion.score), base = Number(verdict.score);
-      verdict = { ...verdict, risk: String(secondOpinion.risk).toUpperCase(),
-        score: Math.max(Number.isFinite(base) ? base : 0, Number.isFinite(s) ? s : 0),
-        reasons: [...(verdict.reasons ?? []), `Nosana second opinion raised this: ${secondOpinion.reason}`] };
-    }
-  } catch (e) { detonation.nosanaError = detonation.nosanaError ?? `consensus skipped: ${e.message}`; }
-  let alook = { sent: false, detail: "not attempted" };
-  try { alook = await sendToAlook({ message, url, verdict, secondOpinion }); }
-  catch (e) { alook = { sent: false, detail: e.message }; }
-  const ran = {
-    daytona: String(detonation.where ?? "").startsWith("Daytona"),
-    qwen: String(verdict.source ?? "").startsWith("Qwen Cloud"),
-    nosana: Boolean(secondOpinion),
-    alook: Boolean(alook?.sent),
-  };
-  return { url, host: msg.host, detonatedIn: detonation.where, evidence: detonation.page,
-    qwenError: detonation.qwenError ?? null, nosanaError: detonation.nosanaError ?? null,
-    verdict, secondOpinion, alook, ran };
-}
+loadEnv();
 
 const page = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const demo = readFileSync(new URL("../public/demo-singpost.html", import.meta.url), "utf8");
