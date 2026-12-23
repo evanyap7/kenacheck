@@ -102,7 +102,7 @@ Then set `DETONATION_BACKEND=e2b`, `E2B_API_KEY`, `E2B_DOMAIN`,
 
 ## Tests
 
-`npm test` runs 100 tests with Node's built-in test runner, and all 100 pass.
+`npm test` runs 106 tests with Node's built-in test runner, and all 106 pass.
 They need no API keys and reach no real host: model and sandbox service calls are stubbed, the
 sandbox script runs against a reserved `.invalid` domain, and the tests check
 that a missing key never leads to a request. CI runs them on every push and
