@@ -296,6 +296,7 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .hero[data-risk="HIGH"] { background: linear-gradient(165deg, rgba(196, 50, 40, 0.94), rgba(132, 22, 18, 0.95)); }
 .hero[data-risk="MEDIUM"] { background: linear-gradient(165deg, rgba(250, 186, 70, 0.95), rgba(226, 140, 24, 0.95)); color: #231500; border-color: rgba(255, 255, 255, 0.45); }
 .hero[data-risk="LOW"] { background: linear-gradient(165deg, rgba(30, 128, 72, 0.94), rgba(14, 86, 50, 0.95)); }
+.hero[data-risk="UNVERIFIED"] { background: #E5E7EB; color: #1F2937; }
 .hero-top { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .hero-emoji { font-size: 52px; line-height: 1; flex: none; }
 .hero-title {
@@ -464,7 +465,7 @@ pre.json {
   var SAMPLE_CPF = "Reminder: check your CPF statement at https://www.cpf.gov.sg, no action needed.";
 
   var STEPS = [
-    { key: "daytona", name: "Open link in a Daytona sandbox", wait: "Opening the link in a throwaway sandbox..." },
+    { key: "detonation", name: "Open link in a sandbox", wait: "Opening the link in a throwaway sandbox..." },
     { key: "qwen", name: "Verdict from Qwen Cloud", wait: "Asking Qwen Cloud for a verdict..." },
     { key: "nosana", name: "Second opinion on Nosana GPU", wait: "Asking a second model on Nosana..." },
     { key: "alook", name: "Alert the family room on Alook", wait: "Waiting to alert the family room..." }
@@ -473,7 +474,8 @@ pre.json {
   var RISK_COPY = {
     HIGH: { title: "Scam. Do not click.", emoji: "🛑" },
     MEDIUM: { title: "Be careful.", emoji: "⚠️" },
-    LOW: { title: "Looks safe.", emoji: "✅" }
+    LOW: { title: "No red flags found.", emoji: "✅" },
+    UNVERIFIED: { title: "Could not check this link.", emoji: "❔" }
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -501,7 +503,7 @@ pre.json {
   function str(v) { return v == null ? "" : String(v); }
   function normRisk(r) {
     var s = str(r).trim().toUpperCase();
-    return (s === "HIGH" || s === "MEDIUM" || s === "LOW") ? s : "MEDIUM";
+    return (s === "HIGH" || s === "MEDIUM" || s === "LOW" || s === "UNVERIFIED") ? s : "MEDIUM";
   }
   function clampScore(n) {
     var x = Number(n);
@@ -561,8 +563,8 @@ pre.json {
     var rows = stepsList.querySelectorAll(".step");
     var detonatedIn = str(d.detonatedIn);
 
-    // Daytona
-    if (ran.daytona === true) setStep(rows[0], "done", detonatedIn || "Daytona sandbox");
+    // Detonation
+    if (ran.detonation === true) setStep(rows[0], "done", detonatedIn || "Sandbox");
     else setStep(rows[0], /^detonation failed/i.test(detonatedIn) ? "failed" : "skipped", detonatedIn || "Not run");
 
     // Qwen
@@ -634,7 +636,7 @@ pre.json {
     var v = d.verdict || {};
     var risk = normRisk(v.risk);
     var copy = RISK_COPY[risk];
-    var score = clampScore(v.score);
+    var score = risk === "UNVERIFIED" ? null : clampScore(v.score);
     var source = str(v.source);
     var isFallback = /^rule-based fallback/i.test(source);
     var ev = d.evidence || null;
@@ -647,7 +649,7 @@ pre.json {
       ]),
       el("div", { class: "hero-meta" }, [
         score == null ? null : el("span", { class: "hero-score" }, [String(score), el("small", { text: "/100" })]),
-        el("span", { class: "hero-risk hero-ink", text: risk + " RISK" })
+        el("span", { class: "hero-risk hero-ink", text: risk === "UNVERIFIED" ? "NOT CHECKED" : risk + " RISK" })
       ]),
       (d.host || d.url) ? el("div", { class: "hero-host hero-ink", text: str(d.host || d.url) }) : null,
       isFallback ? el("span", { class: "pill", text: "Rule-based fallback (AI did not run)" }) : null,
@@ -677,7 +679,9 @@ pre.json {
     if (so && typeof so === "object") {
       var soRisk = normRisk(so.risk);
       var soScore = clampScore(so.score);
-      var agreeText = soRisk === risk
+      var agreeText = risk === "UNVERIFIED"
+        ? "The page could not be read, so this opinion cannot clear the link."
+        : soRisk === risk
         ? "Both models agree: " + risk + " risk."
         : "The models disagree: the second opinion says " + soRisk + ". We keep the higher risk, " + risk + ".";
       resultView.appendChild(el("h2", { class: "section-label", text: "Second opinion" }));

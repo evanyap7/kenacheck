@@ -7,7 +7,7 @@ button{padding:12px 20px;border-radius:12px;border:0;background:#111;color:#fff;
 button:disabled{opacity:.5;cursor:wait}
 button.ghost{background:#eee;color:#111}
 .card{border-radius:16px;padding:20px;margin-top:18px;display:none}
-.HIGH{background:#fde8e8;border:2px solid #d32f2f}.MEDIUM{background:#fff4d6;border:2px solid #e6a100}.LOW{background:#e6f7e9;border:2px solid #2e9e4f}
+.HIGH{background:#fde8e8;border:2px solid #d32f2f}.MEDIUM{background:#fff4d6;border:2px solid #e6a100}.LOW{background:#e6f7e9;border:2px solid #2e9e4f}.UNVERIFIED{background:#eceff1;border:2px solid #607d8b}
 .big{font-size:34px;font-weight:800}.muted{color:#555;font-size:14px}pre{background:#111;color:#eee;padding:14px;border-radius:12px;overflow:auto;font-size:12px}
 .step{color:#767676}.step.on{color:#111;font-weight:700}.step.skip{opacity:1;color:#666;text-decoration:line-through;cursor:help}
 .why{font-size:12px;color:#595959;text-decoration:none;display:inline}
@@ -20,7 +20,7 @@ button.ghost{background:#eee;color:#111}
 <button class="ghost" onclick="preset('scam')">Demo: fake SingPost</button>
 <button class="ghost" onclick="preset('real')">Demo: real gov.sg</button>
 </div>
-<p class="muted"><span class="step" id="s1">1. Extract link</span> → <span class="step" id="s2">2. Detonate in Daytona sandbox</span> → <span class="step" id="s3">3. Qwen verdict</span> → <span class="step" id="s4">4. Nosana second opinion</span> → <span class="step" id="s5">5. Alook family room</span></p>
+<p class="muted"><span class="step" id="s1">1. Extract link</span> → <span class="step" id="s2">2. Detonate in sandbox</span> → <span class="step" id="s3">3. Qwen verdict</span> → <span class="step" id="s4">4. Nosana second opinion</span> → <span class="step" id="s5">5. Alook family room</span></p>
 <div class="card" id="out"></div>
 <details><summary class="muted">Evidence (for judges)</summary><pre id="ev">-</pre></details>
 <script>
@@ -49,15 +49,16 @@ async function run(){
     if(d.error){showError(d.error);return;}
     const ran=d.ran||{}, v=d.verdict||{};
     mark("s1",Boolean(d.url),"no link found");
-    mark("s2",ran.daytona,"skipped: "+(d.detonatedIn||"no Daytona key"));
+    mark("s2",ran.detonation,"skipped: "+(d.detonatedIn||"no sandbox key"));
     mark("s3",ran.qwen,d.qwenError?"failed: "+d.qwenError:"skipped: no key");
     mark("s4",ran.nosana,d.nosanaError?"failed: "+d.nosanaError:"skipped: no key");
     mark("s5",ran.alook,d.alook?.detail||"not configured");
-    const risk=["HIGH","MEDIUM","LOW"].includes(v.risk)?v.risk:"MEDIUM";
-    const icon=risk==="HIGH"?"🔴":risk==="MEDIUM"?"🟠":"🟢";
+    const risk=["HIGH","MEDIUM","LOW","UNVERIFIED"].includes(v.risk)?v.risk:"MEDIUM";
+    const icon=risk==="HIGH"?"🔴":risk==="MEDIUM"?"🟠":risk==="LOW"?"🟢":"⚪";
+    const headline=risk==="UNVERIFIED"?"Could not check this link":`${risk} RISK · ${v.score}/100`;
     const so=d.secondOpinion, ev=d.evidence;
     $("out").className="card "+risk; $("out").style.display="block";
-    $("out").innerHTML=`<div class="big">${icon} ${esc(risk)} RISK · ${esc(v.score)}/100</div>
+    $("out").innerHTML=`<div class="big">${icon} ${esc(headline)}</div>
     <p class="muted">Link: ${esc(d.url)}<br>Detonated in: ${esc(d.detonatedIn)}<br>Verdict by: ${esc(v.source)}</p>
     ${ev&&ev.unreachable?`<p class="muted">Sandbox result: link did not load (${esc(ev.error||"no response")})</p>`:""}
     <ul>${(Array.isArray(v.reasons)?v.reasons:[]).map(x=>"<li>"+esc(x)+"</li>").join("")}</ul>

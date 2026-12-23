@@ -233,7 +233,7 @@
   };
 
   var STEPS = [
-    "Opening the link in a Daytona sandbox",
+    "Opening the link in a sandbox",
     "Verdict from Qwen Cloud",
     "Second opinion on Nosana GPU",
     "Alerting the family on Alook"
@@ -339,7 +339,7 @@
   }
 
   function normRisk(r) {
-    return r === "HIGH" || r === "MEDIUM" || r === "LOW" ? r : "MEDIUM";
+    return r === "HIGH" || r === "MEDIUM" || r === "LOW" || r === "UNVERIFIED" ? r : "MEDIUM";
   }
 
   function scoreText(s) {
@@ -352,7 +352,7 @@
   function honestLines(d) {
     var ran = (d && typeof d.ran === "object" && d.ran) || {};
     var parts = [
-      ["Daytona", ran.daytona],
+      [ran.detonation && d.detonatedIn ? String(d.detonatedIn) : "Sandbox", ran.detonation],
       ["Qwen Cloud", ran.qwen],
       ["Nosana", ran.nosana],
       ["Alook", ran.alook]
@@ -376,6 +376,8 @@
     var row = messageRow(msg.sender, time, msg.text, risk === "LOW");
     var tag = risk === "LOW"
       ? el("span", "tag safe", "Checked by KenaCheck: no red flags found (" + scoreText(v.score) + ")")
+      : risk === "UNVERIFIED"
+      ? el("span", "tag warn", "Delivered with a warning: could not check this link, do not click it")
       : el("span", "tag warn", "Delivered with a warning: be careful (" + scoreText(v.score) + ")");
     row.appendChild(tag);
     row.appendChild(honestLines(d));
