@@ -86,10 +86,11 @@ export function analyzePage(page) {
   const add = (p, r) => { score += p; flags.push(r); };
   const inputs = (page?.inputs ?? []).join(" ").toLowerCase();
   const text = `${page?.title ?? ""} ${page?.text ?? ""}`.toLowerCase();
-  if (/otp|one[- ]time|verification code/.test(inputs + " " + text)) add(35, "Page asks for an OTP / verification code");
-  if (/password|pin/.test(inputs)) add(25, "Page asks for a password or PIN");
-  if (/card|credit|debit|cvv|expiry/.test(inputs + " " + text)) add(30, "Page asks for card details");
-  if (/nric|fin|ic number/.test(inputs + " " + text)) add(20, "Page asks for NRIC / FIN");
+  // Short words are matched whole, so "hotpot", "shipping", "discard" and "find" do not count.
+  if (/(^|[^a-z])otp|otp([^a-z]|$)|one[- ]time|verification code/.test(inputs + " " + text)) add(35, "Page asks for an OTP / verification code");
+  if (/password|(^|[^a-z])pin([^a-z]|$)/.test(inputs)) add(25, "Page asks for a password or PIN");
+  if (/card|credit|debit|cvv|expiry/.test(inputs) || /\b(cards?|credit|debit|cvv|expiry)\b/.test(text)) add(30, "Page asks for card details");
+  if (/nric|(^|[^a-z])fin([^a-z]|$)|ic number/.test(inputs + " " + text)) add(20, "Page asks for NRIC / FIN");
   if (/bank|paynow|transfer/.test(text) && /pay|fee|\$/.test(text)) add(15, "Page pushes you towards a payment");
   // check.mjs holds any verdict at HIGH when this is set: no model may talk it down.
   const file = pushedInstaller(page);
