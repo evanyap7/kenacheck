@@ -20,9 +20,11 @@ were found.
 1. **Paste** the forwarded WhatsApp or SMS message into the page.
 2. **Heuristics** pull out the link and flag brand impersonation, risky
    domains, link shorteners, urgency language and OTP requests.
-3. **Daytona** detonates the link in a throwaway sandbox. The redirect chain,
-   page title, form fields and visible text come back as evidence. A
-   suspicious link is never opened on the host machine.
+3. **Detonation** opens the link away from the host machine. The redirect
+   chain, page title, form fields and visible text come back as evidence. The
+   backend is pluggable: a **Daytona** sandbox (used at the hackathon),
+   **urlscan.io**, or real Chromium in an **E2B** sandbox. A suspicious link
+   is never opened on the host machine.
 4. **Qwen Cloud** reads the message and the evidence and returns the verdict:
    risk level, score, short reasons, and a warning to forward in English and
    Simplified Chinese.
@@ -33,7 +35,8 @@ were found.
 
 ## Run it
 
-Needs Node 20 or newer. The only dependency is `@daytona/sdk`.
+Needs Node 20 or newer. The dependencies are `@daytona/sdk` and `e2b`; the
+`e2b` package itself asks for Node 22.19 or newer.
 
 ```bash
 npm install
@@ -49,21 +52,58 @@ lists the models they can see, without printing any key.
 Two demo messages are built into the page: a fake SingPost redelivery text
 (expected red) and a real CPF reminder (expected green).
 
+### Choose where links are opened
+
+Set `DETONATION_BACKEND` in `.env`. `.env.example` explains every variable.
+
+| Value | What opens the link | Status |
+|---|---|---|
+| `daytona` | Script in a Daytona sandbox, no browser | The tier used at the hackathon cannot reach the open web |
+| `urlscan` | urlscan.io's browser, private scan, Singapore by default | Tested with stubs only, not yet run against a real link |
+| `e2b` | Chromium with an iPhone profile in an E2B sandbox | Tested with stubs only, not yet run against a real link |
+| `local` | This machine, allowlisted sites only | For the demo page |
+
+For `urlscan`, set `URLSCAN_API_KEY`. Whether an account may choose
+`DETONATION_COUNTRY=sg` depends on the account.
+
+For `e2b`, build the browser template once. E2B picks the region by project, so
+for Singapore first ask E2B support to enable AP-Southeast-1, create a project
+there and use that project's key. The CLI needs Node 22.19 or newer.
+
+```bash
+npm install -g @e2b/cli
+export E2B_API_KEY=...              # key from the AP-Southeast-1 project
+export E2B_DOMAIN=e2b-tango.dev     # leave unset for E2B's default region
+e2b template create kenacheck-browser -p sandbox/e2b --cpu-count 2 --memory-mb 2048
+```
+
+Then set `DETONATION_BACKEND=e2b`, `E2B_API_KEY`, `E2B_DOMAIN`,
+`E2B_TEMPLATE=kenacheck-browser` and `REQUIRED_VANTAGE=SG` in `.env`.
+
 ## Honest by design
 
+- If the sandbox could not actually read the page (blocked, dead, an error
+  page, a CAPTCHA wall or an empty shell), the verdict is `UNVERIFIED`, shown
+  as "Could not check this link". A page that was never read can never come
+  back as "no red flags found", whatever the models say.
+- A link that pushes an app installer (an APK, for example) is always `HIGH`.
+  No model can lower it.
 - Every step in the page lights up only if that service really ran. If a key
   is missing or a call fails, the step is shown as skipped with the reason.
 - Without a Qwen key the verdict is labelled `Rule-based fallback` and is
   never presented as a model call.
-- Without a Daytona key the app refuses to fetch a suspicious link. Local
-  fetching is limited to an allowlist (gov.sg, singpost.com, localhost).
+- Without a working detonation backend the app refuses to fetch a suspicious
+  link. Local fetching is limited to an allowlist (gov.sg, singpost.com,
+  localhost).
+- With `REQUIRED_VANTAGE` set, a page seen from another country is
+  `UNVERIFIED`, because scam sites often show strangers a harmless page.
 - `/demo` serves a clearly labelled simulation page with a disabled form that
   collects nothing.
 
 ## Tests
 
-`npm test` runs 18 tests with Node's built-in test runner, and all 18 pass.
-They need no API keys and reach no real host: model calls are stubbed, the
+`npm test` runs 100 tests with Node's built-in test runner, and all 100 pass.
+They need no API keys and reach no real host: model and sandbox service calls are stubbed, the
 sandbox script runs against a reserved `.invalid` domain, and the tests check
 that a missing key never leads to a request. CI runs them on every push and
 pull request.
@@ -72,14 +112,19 @@ pull request.
 
 | Path | Purpose |
 |---|---|
-| `src/server.mjs` | HTTP server, `.env` loader, `POST /check`, `GET /health` |
+| `src/server.mjs` | HTTP server, `POST /check`, `GET /health` |
+| `src/check.mjs` | The whole check, message in and verdict out, importable without starting the server |
+| `src/env.mjs` | `.env` loader |
 | `src/analyze.mjs` | Link extraction and rule-based scoring |
-| `src/detonate.mjs` | Sandbox detonation script and Daytona adapter |
+| `src/detonate.mjs` | Backend registry, sandbox script, Daytona adapter and local allowlist |
+| `src/backends/` | urlscan.io and E2B adapters, and the browser script E2B runs |
+| `sandbox/e2b/` | Dockerfile for the E2B browser template |
 | `src/qwen.mjs` | Primary verdict from Qwen Cloud |
 | `src/nosana.mjs` | Second opinion from a Nosana-hosted model |
 | `src/alook.mjs` | Posts the verdict to the Alook room |
 | `public/index.html` | The page |
 | `test/` | `node --test` suites |
+| `bench/` | Benchmark runner and scorer, see [bench/README.md](bench/README.md) |
 
 ## The event
 
