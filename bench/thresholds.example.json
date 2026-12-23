@@ -1,0 +1,7 @@
+{
+  "max_scam_called_low": 0,
+  "min_caught_of_scamshield_not_verified": 0.6,
+  "max_false_alarm_rate_legit": 0.1,
+  "max_unverified_rate": 0.3,
+  "max_no_result": 0
+}

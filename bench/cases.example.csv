@@ -1,0 +1,7 @@
+id,collected_at,source,label,language,message,url,notes
+ex-scam-1,2026-01-15,example,scam,en,Your parcel is held. Pay the fee at https://parcel-fee.invalid/pay,https://parcel-fee.invalid/pay,made up
+ex-scam-2,2026-01-15,example,scam,zh,您的账户已被锁定，请立即点击 https://account-check.invalid/login 验证。,https://account-check.invalid/login,made up
+ex-scam-3,2026-01-15,example,scam,en,"Dear customer, you have a refund.
+Claim it here, today: https://refund.invalid/claim",https://refund.invalid/claim,comma and line break
+ex-legit-1,2026-01-15,example,legit,en,Your statement is ready. View it at https://bank.example.com/statements,https://bank.example.com/statements,made up
+ex-legit-2,2026-01-15,example,legit,en,Public notice: opening hours are listed at https://www.example.org/hours,https://www.example.org/hours,made up
