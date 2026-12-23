@@ -1,7 +1,11 @@
-// Detonation: fetch the suspicious URL somewhere disposable (Daytona sandbox)
+// Detonation: fetch the suspicious URL somewhere disposable (see BACKENDS below)
 // and return evidence: redirect chain, title, form fields, visible text.
 // Without DAYTONA_API_KEY we only fetch allowlisted demo/official URLs locally
 // and label it clearly. We never fetch a real suspicious link on the host.
+import { lastJson, short } from "./backends/shared.mjs";
+import { runInUrlscan } from "./backends/urlscan.mjs";
+import { runInE2B } from "./backends/e2b.mjs";
+
 const SAFE_LOCAL = [/(^|\.)gov\.sg$/, /(^|\.)singpost\.com$/, /^localhost$/, /^127\.0\.0\.1$/];
 
 // This script runs INSIDE the sandbox. Keep it dependency-free.
@@ -9,13 +13,20 @@ const SAFE_LOCAL = [/(^|\.)gov\.sg$/, /(^|\.)singpost\.com$/, /^localhost$/, /^1
 // `node --input-type=module -e`, plain CommonJS/ts codeRun, and the local
 // `new Function` harness. Any network failure at any hop still prints ONE
 // JSON line with the same shape plus { unreachable: true, error }.
-export function detonationScript(url) {
+// `allow` (local runs only): hosts the script may contact, checked at every redirect hop.
+export function detonationScript(url, allow = null) {
   return `(async () => {
 const target = ${JSON.stringify(url)};
+const allow = ${allow ? `[${allow.join(", ")}]` : "null"};
 const chain = [];
-let current = target, res, html = "", error = "";
+let current = target, res, html = "", error = "", refused = false;
 try {
   for (let hop = 0; hop < 6; hop++) {
+    if (allow && !allow.some((re) => re.test(new URL(current).hostname))) {
+      refused = true; error = "redirects to a host that is not on the local allowlist, not fetched on this machine";
+      chain.push({ url: current, status: 0 });
+      break;
+    }
     try {
       res = await fetch(current, { redirect: "manual", signal: AbortSignal.timeout(8000),
         headers: { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15" } });
@@ -46,7 +57,7 @@ const out = { finalUrl: current, chain, status: error ? 0 : (res ? res.status : 
 if (error) {
   out.unreachable = true; out.error = error;
   // Tell a dead domain apart from a sandbox that is not allowed onto the open web.
-  try {
+  if (!refused) try {
     const dns = await import("node:dns/promises");
     try { out.dns = (await dns.lookup(new URL(current).hostname, { all: true })).map((a) => a.address).slice(0, 4); }
     catch (e) { out.dns = []; out.dnsError = String(Object(e).code || e).slice(0, 60); }
@@ -109,19 +120,10 @@ async function runLocally(url) {
   }
   // Same evidence shape, gathered locally only because the target is allowlisted/demo.
   return { where: "LOCAL (allowlisted/demo URL only, set DAYTONA_API_KEY for real detonation)",
-           page: await runScriptLocally(detonationScript(url)) };
+           page: await runScriptLocally(detonationScript(url, SAFE_LOCAL)) };
 }
 
-const short = (e) => String(e?.message ?? e).replace(/\s+/g, " ").slice(0, 150);
-// Sandbox output can carry extra lines (npm notices), so take the last line that parses as JSON.
-const lastJson = (s) => {
-  const lines = String(s).split("\n").map((l) => l.trim()).filter((l) => l.startsWith("{"));
-  for (let i = lines.length - 1; i >= 0; i--) { try { return JSON.parse(lines[i]); } catch {} }
-  throw new Error("no JSON line in sandbox output: " + String(s).trim().slice(0, 80));
-};
-
-export async function detonate(url) {
-  if (!process.env.DAYTONA_API_KEY) return runLocally(url);
+async function runInDaytona(url) {
   const { Daytona } = await import("@daytona/sdk");
   const daytona = new Daytona(); // reads DAYTONA_API_KEY (or DAYTONA_JWT_TOKEN)
   const code = detonationScript(url);
@@ -154,4 +156,16 @@ export async function detonate(url) {
   } catch (e) {
     throw new Error(`Detonation failed. v2: ${v2reason}; v0: ${short(e)}`);
   }
+}
+
+// Backend registry. A backend is (url) => Promise<{ where, page }>, page having the evidence
+// shape printed by detonationScript (or null when nothing was fetched). To add one, write the
+// adapter, add it here, and set DETONATION_BACKEND to its name.
+export const BACKENDS = { daytona: runInDaytona, urlscan: (url) => runInUrlscan(url), e2b: (url) => runInE2B(url), local: runLocally };
+
+export async function detonate(url) {
+  const name = process.env.DETONATION_BACKEND || (process.env.DAYTONA_API_KEY ? "daytona" : "local");
+  // Never fall back on a typo: the link must not end up somewhere nobody chose.
+  if (!Object.hasOwn(BACKENDS, name)) throw new Error(`Unknown DETONATION_BACKEND "${name}". Known backends: ${Object.keys(BACKENDS).join(", ")}. Nothing was fetched.`);
+  return BACKENDS[name](url);
 }
