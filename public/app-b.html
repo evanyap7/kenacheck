@@ -143,7 +143,6 @@ main {
   text-transform: uppercase; color: #AFC4FF;
 }
 
-/* Calm smoked glass card */
 .card {
   position: relative;
   background: var(--glass);
@@ -192,7 +191,6 @@ button {
 button:focus-visible { outline: 3px solid #A9C6FF; outline-offset: 3px; }
 button:active:not(:disabled) { transform: scale(0.97); }
 
-/* Glass capsule (secondary) */
 .btn-tinted {
   position: relative;
   background: rgba(255,255,255,0.10);
@@ -206,7 +204,6 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .btn-plain { background: transparent; color: var(--accent); padding-left: 10px; padding-right: 10px; }
 .row .btn-tinted { flex: 1 1 140px; }
 
-/* Glass prominent (primary) */
 .btn-primary {
   position: relative; overflow: hidden;
   width: 100%; min-height: 58px; font-size: 19px; font-weight: 700; letter-spacing: -0.005em;
@@ -242,7 +239,6 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .bottom-bar .btn-primary { position: relative; z-index: 1; }
 .hidden { display: none !important; }
 
-/* Steps */
 .steps { list-style: none; margin: 0; padding: 0; }
 .step { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--sep); }
 .step:first-child { border-top: 0; padding-top: 2px; }
@@ -269,7 +265,6 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .step[data-state="failed"] .step-icon { background: rgba(255,107,97,0.16); color: var(--red); border: 2px solid var(--red); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Verdict hero: the star of the show */
 .hero {
   --tint: 110,150,255;
   --glow: rgba(var(--tint),0.55);
@@ -425,7 +420,6 @@ pre.json {
   </header>
 
   <main id="main">
-    <!-- Home / input -->
     <section id="homeView">
       <p class="help">Got a strange SMS or WhatsApp? Paste it here and we will open the link safely for you, so nobody has to tap it.</p>
       <div class="card">
@@ -448,7 +442,6 @@ pre.json {
       </div>
     </section>
 
-    <!-- Error -->
     <section id="errorView" class="hidden" role="alert">
       <div class="card error-card">
         <h2>Could not check this message</h2>
@@ -456,7 +449,6 @@ pre.json {
       </div>
     </section>
 
-    <!-- Result -->
     <section id="resultView" class="hidden"></section>
   </main>
 
@@ -572,21 +564,17 @@ pre.json {
     var rows = stepsList.querySelectorAll(".step");
     var detonatedIn = str(d.detonatedIn);
 
-    // Detonation
     if (ran.detonation === true) setStep(rows[0], "done", detonatedIn || "Sandbox");
     else setStep(rows[0], /^detonation failed/i.test(detonatedIn) ? "failed" : "skipped", detonatedIn || "Not run");
 
-    // Qwen
     if (ran.qwen === true) setStep(rows[1], "done", str(v.source) || "Qwen Cloud");
     else if (d.qwenError) setStep(rows[1], "failed", str(d.qwenError));
     else setStep(rows[1], "skipped", "no key");
 
-    // Nosana
     if (ran.nosana === true) setStep(rows[2], "done", (so && str(so.source)) || "Nosana GPU");
     else if (d.nosanaError) setStep(rows[2], "failed", str(d.nosanaError));
     else setStep(rows[2], "skipped", "no key");
 
-    // Alook
     if (ran.alook === true) setStep(rows[3], "done", "Sent to family room");
     else setStep(rows[3], al.detail ? "failed" : "skipped", str(al.detail) || "Not sent");
 
@@ -650,7 +638,6 @@ pre.json {
     var isFallback = /^rule-based fallback/i.test(source);
     var ev = d.evidence || null;
 
-    // Hero
     var hero = el("div", { class: "hero fade-in", "data-risk": risk, role: "status" }, [
       el("div", { class: "hero-top" }, [
         el("span", { class: "hero-emoji", "aria-hidden": "true", text: copy.emoji }),
@@ -666,7 +653,6 @@ pre.json {
     ]);
     resultView.appendChild(hero);
 
-    // Why
     var reasons = Array.isArray(v.reasons) ? v.reasons : [];
     if (reasons.length) {
       var ul = el("ul", { class: "reasons" });
@@ -675,7 +661,6 @@ pre.json {
       resultView.appendChild(el("div", { class: "card" }, [ul]));
     }
 
-    // Verdict source
     resultView.appendChild(el("h2", { class: "section-label", text: "Verdict by" }));
     resultView.appendChild(el("div", { class: "card" }, [
       el("dl", { style: "margin:0" }, [
@@ -683,7 +668,6 @@ pre.json {
       ])
     ]));
 
-    // Second opinion
     var so = d.secondOpinion;
     if (so && typeof so === "object") {
       var soRisk = normRisk(so.risk);
@@ -704,7 +688,6 @@ pre.json {
       ]));
     }
 
-    // Send to Ah Ma
     var en = str(v.tellAhMaEn), zh = str(v.tellAhMaZh);
     if (en || zh) {
       var shareText = [en, zh].filter(Boolean).join("\n\n");
@@ -729,14 +712,12 @@ pre.json {
       ]));
     }
 
-    // Evidence
     var pre = el("pre", { class: "json" });
     try { pre.textContent = JSON.stringify(d, null, 2); } catch (e) { pre.textContent = "(could not display)"; }
     resultView.appendChild(el("div", { class: "card" }, [
       el("details", { class: "evidence" }, [el("summary", { text: "Evidence for judges" }), pre])
     ]));
 
-    // Again
     var again = el("button", { type: "button", class: "btn-primary", text: "Check another message" });
     again.addEventListener("click", goHome);
     resultView.appendChild(el("div", { class: "result-foot" }, [again]));
