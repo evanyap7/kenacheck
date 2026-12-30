@@ -27,7 +27,6 @@ async function call(url, key, body) {
 
 const say = (...a) => console.log(...a);
 
-// Qwen Cloud
 {
   const key = process.env.DASHSCOPE_API_KEY || process.env.QWEN_API_KEY;
   say("\n== Qwen Cloud ==");
@@ -56,7 +55,6 @@ const say = (...a) => console.log(...a);
   }
 }
 
-// Nosana
 {
   const key = process.env.NOSANA_API_KEY;
   const base = process.env.NOSANA_BASE_URL || "https://inference.nosana.com/v1";
