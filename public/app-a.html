@@ -142,7 +142,6 @@ body:has(.hero[data-risk="LOW"]) .orb-3 { background: #B9F2D6; }
   flex-direction: column;
 }
 
-/* Header */
 header.top {
   padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 20px) 6px calc(env(safe-area-inset-left) + 20px);
 }
@@ -171,7 +170,6 @@ main {
   text-transform: uppercase; color: var(--muted);
 }
 
-/* Glass surfaces */
 .card {
   position: relative;
   background: var(--glass);
@@ -205,7 +203,6 @@ textarea#msg:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--ac
 .nudge { margin: 12px 4px 0; color: var(--red); font-weight: 700; font-size: 17px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 
-/* Buttons */
 button {
   position: relative;
   font: inherit; font-size: 17px; font-weight: 600; letter-spacing: -0.01em;
@@ -217,7 +214,6 @@ button {
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 button:active:not(:disabled) { transform: scale(0.97); }
 
-/* Glass prominent */
 .btn-primary {
   width: 100%; min-height: 58px; font-size: 19px; font-weight: 700;
   color: var(--on-accent);
@@ -236,7 +232,6 @@ button:active:not(:disabled) { transform: scale(0.97); }
 }
 .btn-primary:disabled { opacity: 0.7; cursor: default; }
 
-/* Glass secondary */
 .btn-tinted {
   color: var(--accent);
   background: var(--glass-strong);
@@ -249,7 +244,6 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .btn-plain { background: transparent; color: var(--accent); padding-left: 8px; padding-right: 8px; }
 .row .btn-tinted { flex: 1 1 140px; }
 
-/* Floating glass action bar */
 .bottom-bar {
   position: sticky; bottom: 0; z-index: 5;
   padding: 14px calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 18px);
@@ -272,7 +266,6 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .bottom-bar { isolation: isolate; }
 .hidden { display: none !important; }
 
-/* Steps */
 .steps { list-style: none; margin: 0; padding: 0; }
 .step { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--sep); }
 .step:first-child { border-top: 0; padding-top: 2px; }
@@ -301,7 +294,6 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .step[data-state="failed"] .step-icon { background: var(--red-tint); color: var(--red); border: 2px solid var(--red); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Verdict hero: the star */
 .hero {
   position: relative;
   border-radius: 34px; padding: 26px 22px 24px; margin: 6px 0 14px;
@@ -462,7 +454,6 @@ pre.json {
   </header>
 
   <main id="main">
-    <!-- Home / input -->
     <section id="homeView">
       <p class="help">Got a strange SMS or WhatsApp? Paste it here and we will open the link safely for you, so nobody has to tap it.</p>
       <div class="card">
@@ -485,7 +476,6 @@ pre.json {
       </div>
     </section>
 
-    <!-- Error -->
     <section id="errorView" class="hidden" role="alert">
       <div class="card error-card">
         <h2>Could not check this message</h2>
@@ -493,7 +483,6 @@ pre.json {
       </div>
     </section>
 
-    <!-- Result -->
     <section id="resultView" class="hidden"></section>
   </main>
 
@@ -609,21 +598,17 @@ pre.json {
     var rows = stepsList.querySelectorAll(".step");
     var detonatedIn = str(d.detonatedIn);
 
-    // Detonation
     if (ran.detonation === true) setStep(rows[0], "done", detonatedIn || "Sandbox");
     else setStep(rows[0], /^detonation failed/i.test(detonatedIn) ? "failed" : "skipped", detonatedIn || "Not run");
 
-    // Qwen
     if (ran.qwen === true) setStep(rows[1], "done", str(v.source) || "Qwen Cloud");
     else if (d.qwenError) setStep(rows[1], "failed", str(d.qwenError));
     else setStep(rows[1], "skipped", "no key");
 
-    // Nosana
     if (ran.nosana === true) setStep(rows[2], "done", (so && str(so.source)) || "Nosana GPU");
     else if (d.nosanaError) setStep(rows[2], "failed", str(d.nosanaError));
     else setStep(rows[2], "skipped", "no key");
 
-    // Alook
     if (ran.alook === true) setStep(rows[3], "done", "Sent to family room");
     else setStep(rows[3], al.detail ? "failed" : "skipped", str(al.detail) || "Not sent");
 
@@ -687,7 +672,6 @@ pre.json {
     var isFallback = /^rule-based fallback/i.test(source);
     var ev = d.evidence || null;
 
-    // Hero
     var hero = el("div", { class: "hero fade-in", "data-risk": risk, role: "status" }, [
       el("div", { class: "hero-top" }, [
         el("span", { class: "hero-emoji", "aria-hidden": "true", text: copy.emoji }),
@@ -703,7 +687,6 @@ pre.json {
     ]);
     resultView.appendChild(hero);
 
-    // Why
     var reasons = Array.isArray(v.reasons) ? v.reasons : [];
     if (reasons.length) {
       var ul = el("ul", { class: "reasons" });
@@ -712,7 +695,6 @@ pre.json {
       resultView.appendChild(el("div", { class: "card" }, [ul]));
     }
 
-    // Verdict source
     resultView.appendChild(el("h2", { class: "section-label", text: "Verdict by" }));
     resultView.appendChild(el("div", { class: "card" }, [
       el("dl", { style: "margin:0" }, [
@@ -720,7 +702,6 @@ pre.json {
       ])
     ]));
 
-    // Second opinion
     var so = d.secondOpinion;
     if (so && typeof so === "object") {
       var soRisk = normRisk(so.risk);
@@ -741,7 +722,6 @@ pre.json {
       ]));
     }
 
-    // Send to Ah Ma
     var en = str(v.tellAhMaEn), zh = str(v.tellAhMaZh);
     if (en || zh) {
       var shareText = [en, zh].filter(Boolean).join("\n\n");
@@ -766,14 +746,12 @@ pre.json {
       ]));
     }
 
-    // Evidence
     var pre = el("pre", { class: "json" });
     try { pre.textContent = JSON.stringify(d, null, 2); } catch (e) { pre.textContent = "(could not display)"; }
     resultView.appendChild(el("div", { class: "card" }, [
       el("details", { class: "evidence" }, [el("summary", { text: "Evidence for judges" }), pre])
     ]));
 
-    // Again
     var again = el("button", { type: "button", class: "btn-primary", text: "Check another message" });
     again.addEventListener("click", goHome);
     resultView.appendChild(el("div", { class: "result-foot" }, [again]));
